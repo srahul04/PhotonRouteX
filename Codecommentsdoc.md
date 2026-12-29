@@ -1,0 +1,120 @@
+# Code walkthrough for a beginner
+
+This guide explains the purpose of each file and the important blocks in ordinary language. The project separates traffic, routing, measurement, charts, command line use, and the live page so one change has one main home.
+
+## `config.py`: the shared knobs
+
+`GRID_SIZE` is the number of cells across each side of the square. `NUM_FLOWS` is how many source and destination pairs to create. `SEED` makes random traffic repeatable. `PENALTY_WEIGHT` is the starting cost for reusing an occupied node or edge. `LOSS_PER_HOP` and `LOSS_PER_CROSSING` are simplified model assumptions. `OUTPUT_DIR` names the chart folder.
+
+These values make a demo reproducible. They are not physical constants. The web page reads defaults from this file through the Python server too.
+
+## `traffic.py`: make the communication requests
+
+### `random_pairs(grid_size, num_flows, seed)`
+
+* Checks that the grid has at least two positions in each direction.
+* Creates a local `random.Random(seed)` generator. A local generator means this function is repeatable and does not disturb random numbers elsewhere in Python.
+* Builds every coordinate as an `(x, y)` pair, then chooses two different cells for each flow.
+* Returns a list shaped like `[((source_x, source_y), (dest_x, dest_y)), ...]`.
+
+### `ring_like(grid_size)`
+
+Builds coordinates around the outside edge in clockwise order. The final list connects each edge point to the next one and wraps the last point to the first. It is a small ring shaped traffic preset, not a protocol implementation.
+
+### `make_flows(...)`
+
+This is the public traffic entry point. It selects either random pairs or the ring preset based on `pattern`. If the name is unknown, it raises an error instead of silently choosing something else.
+
+## `routers.py`: find paths and count use
+
+### `_edge(a, b)`
+
+Sorts the two endpoint coordinates so an edge has one canonical key. The same physical grid connection is counted the same way whether a path travels forward or backward.
+
+### `xy_route(src, dst)`
+
+Starts with the source coordinate, repeatedly moves X toward the destination, then repeatedly moves Y. Each move changes one coordinate by exactly one. This is the baseline and uses the shortest Manhattan hop count.
+
+### `crossing_aware_route(...)`
+
+This uses Dijkstra shortest path search, which repeatedly expands the cheapest known location.
+
+1. It validates the penalty and chooses the grid size.
+2. `queue` stores candidate locations. Each item contains path cost, a serial number for deterministic ties, and the coordinate.
+3. `best` records the cheapest known cost to each coordinate. `parent` remembers which coordinate led there.
+4. The `while queue` loop removes the cheapest candidate. It stops when the destination is reached.
+5. The neighbor list checks right, down, left, and up. Coordinates outside the grid are skipped.
+6. Each step costs one hop plus `penalty` times the existing node usage and edge usage. With a small penalty, extra hops are expensive. With a large penalty, avoiding already used resources can justify a detour.
+7. The `if new_cost < best...` block only saves a path when it is better than the known one. This avoids looping through worse candidates.
+8. Finally, `parent` is followed backward from destination to source, and the path is reversed into travel order.
+
+### `route_all(flows, mode, penalty, grid_size)`
+
+Routes flows in their given order. It starts empty counters for node and edge usage. Each flow uses either XY or crossing aware routing. After a path is selected, the function increments counters for each node and each adjacent node pair. It returns `paths`, `node_usage`, and `edge_usage` so metrics and charts use the same result.
+
+Flow order matters because later routes see earlier usage. The fixed seed and stable routing order make the result reproducible.
+
+## `metrics.py`: explain what the router produced
+
+`compute_metrics(paths, node_usage, edge_usage)` calculates:
+
+* `total_hops`: path length minus one for every route, added together.
+* `crossing_nodes`: the set of nodes with usage greater than one.
+* `crossing_events`: for every shared node, count the visits after the first one.
+* `edge_crossings`: the same extra use idea applied to shared edges.
+* `hop_loss` and `crossing_loss`: each count multiplied by a simplified constant from `config.py`.
+* `modeled_loss`: the sum of those two modeled pieces.
+
+The names `crossing_nodes` and `edge_crossings` are convenient demo labels. They represent resource reuse in this grid abstraction, not geometric crossings in a fabricated chip.
+
+## `charts.py`: save evidence as PNG files
+
+Matplotlib is switched to the non interactive `Agg` backend so chart creation works in a terminal without opening plot windows.
+
+`_panel` draws paths, labels axes, adds grid lines, and places red X marks at shared nodes. `save_comparison_chart` makes the side by side XY and crossing aware image. `save_bars_chart` makes a baseline versus aware metric bar chart. `save_penalty_sweep` plots hop count and crossing events for several penalty values. Each save function creates the output directory if it is missing and closes the figure after writing it.
+
+## `demo.py`: command line entry point
+
+`main()` defines `--grid`, `--flows`, `--penalty`, and `--mode`. `argparse` reads those values from the terminal. The input check rejects tiny grids, zero flows, or negative penalties. The function creates one deterministic flow list, routes it with both algorithms, computes metrics, and prints a table. In `both` mode it writes two charts. In `sweep` mode it routes the same traffic at several weights and writes the sweep chart.
+
+The model assumptions are printed before the summary so a presenter can identify the numbers as modeled values.
+
+## `web_demo.py`: connect the page to Python
+
+`DemoHandler` extends Python's built in static file server. Normal requests serve `index.html`, `app.js`, and other project assets. Requests to `/api/simulate` read grid size, flow count, penalty, and pattern from the query string.
+
+The handler validates sensible demo ranges, calls the exact same `make_flows`, `route_all`, and `compute_metrics` functions as the CLI, then serializes both routing results to JSON. `pack_metrics` converts the Python set of crossing coordinates into a JSON safe list. The server binds to `127.0.0.1`, so it is intended for a local presentation. `--port` lets you move it if the default is occupied.
+
+## `index.html`: page structure and style
+
+The HTML contains the title, 3D scene container, legend, control panel, buttons, and metric area. CSS gives the page its dark high contrast visual style and adapts it for smaller screens. The import map loads the Three.js module and camera controls from jsDelivr. The page needs internet access for those files.
+
+The sliders set grid, flow count, and penalty. The pattern selector chooses random collective pairs or a perimeter ring. The three view buttons choose aware routes, XY routes, or both.
+
+## `app.js`: draw and update the 3D model
+
+### Scene setup
+
+The script creates a Three.js `Scene`, `PerspectiveCamera`, `WebGLRenderer`, orbit controls, and lights. The `fabric` group holds all geometry for the current simulation. `pulseMeshes` remembers moving light markers. `activeView` tracks which route layer is selected. `lastData` holds the most recent Python response.
+
+### Coordinate and geometry helpers
+
+`point` maps a grid coordinate to a 3D coordinate with the grid centered on screen. `clearFabric` disposes old geometry and materials before removing the old scene group, which prevents stale drawings from piling up. `addNode` draws a sphere and a soft glow. `addGrid` draws the floor, grid lines, node markers, and red rings and X shaped markers for shared nodes.
+
+### Route drawing
+
+`addRoutes` turns each coordinate path into a smooth curve and tube. Baseline routes are muted. Crossing aware routes use a color palette and get animated pulse spheres. The first and final path coordinates get source and destination markers.
+
+### Refreshing a simulation
+
+`renderFabric(data)` clears old geometry, picks the selected route data, draws the grid and paths, adjusts the camera, then updates the metric cards. `renderMetrics` shows five measures. Its delta badges compare the selected result with the XY baseline.
+
+`updateReadouts` copies slider values into the visible labels. `recompute` builds a URL query, asks `/api/simulate` for Python results, handles errors, then redraws the scene. The **Recompute routing** button calls this function. The route layer buttons redraw from the latest result without asking Python again.
+
+### Animation and resize
+
+`resize` updates the camera aspect ratio and renderer size when the container changes. The `animate` loop runs each screen frame, moves each pulse along its route curve, updates orbit controls, and draws the scene.
+
+## Why changing the penalty changes the route
+
+The crossing aware router scores a next step as one hop plus a penalty multiplied by current node and edge usage. At low values, it usually prefers short paths. At higher values, a detour can be cheaper than another use of a busy resource. Some flows cannot avoid reuse, and some penalty values can settle on the same routes. For the default traffic, 0.5 and 4.0 produce different paths, while 4.0 and 10.0 produce the same paths. This is a useful example of a routing plateau and a tradeoff, not proof of a universal best weight.
