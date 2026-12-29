@@ -74,10 +74,12 @@ class DemoHandler(SimpleHTTPRequestHandler):
 def main():
     """Start the local demo server."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1", help="interface to bind")
     parser.add_argument("--port", type=int, default=8001, help="local HTTP port")
     args = parser.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), DemoHandler)
-    print(f"Photon Route X 3D demo: http://127.0.0.1:{args.port}")
+    server = ThreadingHTTPServer((args.host, args.port), DemoHandler)
+    display_host = "127.0.0.1" if args.host == "0.0.0.0" else args.host
+    print(f"Photon Route X 3D demo: http://{display_host}:{args.port}")
     print("Press Ctrl+C to stop the local server.")
     try:
         server.serve_forever()

@@ -129,6 +129,107 @@ function updateReadouts() {
   $('flowsOut').textContent = `${$('flows').value} flows`;
   $('penaltyOut').textContent = `${Number($('penalty').value).toFixed(1)}×`;
 }
+function makeLocalFlows(grid, count, pattern) {
+  if (pattern === 'ring') {
+    const edge = [];
+    for (let x = 0; x < grid; x++) edge.push([x, 0]);
+    for (let y = 1; y < grid; y++) edge.push([grid - 1, y]);
+    for (let x = grid - 2; x >= 0; x--) edge.push([x, grid - 1]);
+    for (let y = grid - 2; y > 0; y--) edge.push([0, y]);
+    return Array.from({ length: count }, (_, i) => [edge[i % edge.length], edge[(i + 1) % edge.length]]);
+  }
+  // A small fixed-seed browser generator keeps the static Pages demo repeatable.
+  let seed = 7;
+  const random = () => {
+    let value = seed += 0x6D2B79F5;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+  const cells = Array.from({ length: grid * grid }, (_, i) => [i % grid, Math.floor(i / grid)]);
+  return Array.from({ length: count }, () => {
+    const source = Math.floor(random() * cells.length);
+    let destination = Math.floor(random() * cells.length);
+    if (destination === source) destination = (destination + 1) % cells.length;
+    return [cells[source], cells[destination]];
+  });
+}
+function localEdgeKey(a, b) {
+  const first = a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]) ? a : b;
+  const second = first === a ? b : a;
+  return `${first[0]},${first[1]}|${second[0]},${second[1]}`;
+}
+function localXYRoute(source, destination) {
+  const [xEnd, yEnd] = destination;
+  let [x, y] = source;
+  const path = [[x, y]];
+  while (x !== xEnd) { x += xEnd > x ? 1 : -1; path.push([x, y]); }
+  while (y !== yEnd) { y += yEnd > y ? 1 : -1; path.push([x, y]); }
+  return path;
+}
+function localAwareRoute(source, destination, nodeUsage, edgeUsage, penalty, grid) {
+  const key = (point) => `${point[0]},${point[1]}`;
+  const start = key(source); const goal = key(destination);
+  const points = new Map([[start, source]]);
+  const best = new Map([[start, 0]]); const parent = new Map();
+  const queue = [{ point: source, cost: 0, order: 0 }]; let order = 1;
+  while (queue.length) {
+    queue.sort((a, b) => a.cost - b.cost || a.order - b.order);
+    const current = queue.shift(); const currentKey = key(current.point);
+    if (currentKey === goal) break;
+    if (current.cost !== best.get(currentKey)) continue;
+    const [x, y] = current.point;
+    for (const next of [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]]) {
+      if (next[0] < 0 || next[1] < 0 || next[0] >= grid || next[1] >= grid) continue;
+      const nextKey = key(next);
+      const cost = current.cost + 1 + penalty * ((nodeUsage[nextKey] || 0) + (edgeUsage[localEdgeKey(current.point, next)] || 0));
+      if (cost < (best.get(nextKey) ?? Infinity)) {
+        best.set(nextKey, cost); parent.set(nextKey, currentKey); points.set(nextKey, next);
+        queue.push({ point: next, cost, order: order++ });
+      }
+    }
+  }
+  const path = [destination]; let cursor = goal;
+  while (cursor !== start) { cursor = parent.get(cursor); path.push(points.get(cursor)); }
+  return path.reverse();
+}
+function localRouteAll(flows, mode, penalty, grid) {
+  const paths = []; const nodeUsage = {}; const edgeUsage = {};
+  for (const [source, destination] of flows) {
+    const path = mode === 'xy' ? localXYRoute(source, destination) : localAwareRoute(source, destination, nodeUsage, edgeUsage, penalty, grid);
+    paths.push(path);
+    for (const node of path) { const key = `${node[0]},${node[1]}`; nodeUsage[key] = (nodeUsage[key] || 0) + 1; }
+    for (let i = 0; i < path.length - 1; i++) { const key = localEdgeKey(path[i], path[i + 1]); edgeUsage[key] = (edgeUsage[key] || 0) + 1; }
+  }
+  return { paths, nodeUsage, edgeUsage };
+}
+function localMetrics(result, lossPerHop, lossPerCrossing) {
+  const totalHops = result.paths.reduce((sum, path) => sum + path.length - 1, 0);
+  const sharedNodes = Object.entries(result.nodeUsage).filter(([, count]) => count > 1);
+  const crossingEvents = sharedNodes.reduce((sum, [, count]) => sum + count - 1, 0);
+  const edgeCrossings = Object.values(result.edgeUsage).reduce((sum, count) => sum + (count > 1 ? count - 1 : 0), 0);
+  return {
+    total_hops: totalHops,
+    unique_crossing_nodes: sharedNodes.length,
+    crossing_events: crossingEvents,
+    edge_crossings: edgeCrossings,
+    modeled_loss: totalHops * lossPerHop + crossingEvents * lossPerCrossing,
+    loss_breakdown: { hop_loss: totalHops * lossPerHop, crossing_loss: crossingEvents * lossPerCrossing },
+    crossing_nodes: sharedNodes.map(([key]) => key.split(',').map(Number)),
+  };
+}
+function localSimulation(grid, count, penalty, pattern) {
+  const flows = makeLocalFlows(grid, count, pattern);
+  const baseline = localRouteAll(flows, 'xy', penalty, grid);
+  const aware = localRouteAll(flows, 'aware', penalty, grid);
+  const lossPerHop = 0.02; const lossPerCrossing = 0.15;
+  return {
+    grid, flows: count, penalty, pattern,
+    loss_assumptions: { per_hop: lossPerHop, per_crossing: lossPerCrossing },
+    baseline: { paths: baseline.paths, metrics: localMetrics(baseline, lossPerHop, lossPerCrossing) },
+    aware: { paths: aware.paths, metrics: localMetrics(aware, lossPerHop, lossPerCrossing) },
+  };
+}
 async function recompute() {
   if (loading) return;
   loading = true; $('run').disabled = true; $('status').textContent = 'Routing flows through the Python model…'; $('status').classList.remove('error');
@@ -143,8 +244,11 @@ async function recompute() {
     renderFabric(data);
     $('status').textContent = `Updated · ${data.flows} flows · penalty ${Number(data.penalty).toFixed(1)}×`;
   } catch (error) {
-    $('status').textContent = `Could not load simulation: ${error.message}`;
-    $('status').classList.add('error');
+    const data = localSimulation(Number($('grid').value), Number($('flows').value), Number($('penalty').value), $('pattern').value);
+    $('lossNote').textContent = data.loss_assumptions.per_hop;
+    $('crossNote').textContent = data.loss_assumptions.per_crossing;
+    renderFabric(data);
+    $('status').textContent = `Updated in browser mode · Python API unavailable`;
   } finally { loading = false; $('run').disabled = false; }
 }
 document.querySelectorAll('.segmented button').forEach((button) => button.addEventListener('click', () => {

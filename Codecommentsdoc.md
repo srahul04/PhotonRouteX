@@ -109,7 +109,7 @@ The script creates a Three.js `Scene`, `PerspectiveCamera`, `WebGLRenderer`, orb
 
 `renderFabric(data)` clears old geometry, picks the selected route data, draws the grid and paths, adjusts the camera, then updates the metric cards. `renderMetrics` shows five measures. Its delta badges compare the selected result with the XY baseline.
 
-`updateReadouts` copies slider values into the visible labels. `recompute` builds a URL query, asks `/api/simulate` for Python results, handles errors, then redraws the scene. The **Recompute routing** button calls this function. The route layer buttons redraw from the latest result without asking Python again.
+`updateReadouts` copies slider values into the visible labels. `recompute` builds a URL query, asks `/api/simulate` for Python results, handles errors, then redraws the scene. If Python is not available, `localSimulation` uses the same routing cost and metric formulas inside the browser. The hosted page uses that fallback. Its deterministic browser traffic generator can produce different exact flow pairs from the Python CLI. The **Recompute routing** button calls this function. The route layer buttons redraw from the latest result without asking Python again.
 
 ### Animation and resize
 
@@ -118,3 +118,11 @@ The script creates a Three.js `Scene`, `PerspectiveCamera`, `WebGLRenderer`, orb
 ## Why changing the penalty changes the route
 
 The crossing aware router scores a next step as one hop plus a penalty multiplied by current node and edge usage. At low values, it usually prefers short paths. At higher values, a detour can be cheaper than another use of a busy resource. Some flows cannot avoid reuse, and some penalty values can settle on the same routes. For the default traffic, 0.5 and 4.0 produce different paths, while 4.0 and 10.0 produce the same paths. This is a useful example of a routing plateau and a tradeoff, not proof of a universal best weight.
+
+## `Dockerfile` and `.dockerignore`
+
+The Dockerfile starts with a small Python image, installs `matplotlib`, copies the project, exposes port 8001, and starts `web_demo.py` on `0.0.0.0`. Binding to `0.0.0.0` is needed inside the container so the host browser can reach the published container port. `.dockerignore` keeps the host virtual environment, Git internals, and local recitation notes out of the image.
+
+## `docs/` and `.github/workflows/pages.yml`
+
+The `docs` folder holds the static copies used by GitHub Pages. It includes the HTML and JavaScript page. If the Python API is unavailable, the JavaScript fallback performs the same routing cost and metric calculations in the browser. The GitHub Actions workflow uploads `docs` as the Pages site whenever `main` changes, then deploys it to the project Pages URL.

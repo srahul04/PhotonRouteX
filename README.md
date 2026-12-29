@@ -1,21 +1,34 @@
 # Photon Route X
 
-A small, deterministic Python simulation for a Chapter 7 / domain-specific architecture presentation. It compares fixed XY routing with sequential crossing-aware routing on a 2D grid.
+Photon Route X is a small routing tradeoff demo for a Computer Architecture Chapter 7 presentation. It compares shortest XY routes with routes that penalize previously used grid nodes and edges. Loss values are simplified simulation model assumptions, not physical EDA sign off data or textbook constants.
 
-## Install
+## Open the hosted demo
 
-From this directory, create and activate a virtual environment, then install the single Python dependency:
+GitHub Pages site: <https://srahul04.github.io/PhotonRouteX/>
+
+The hosted page is static and runs the routing visualization in the browser. Its traffic generator is deterministic, but it uses a browser random number generator, so its exact flow pairs can differ from the Python CLI. The local Python server uses the Python traffic generator and is the reference for the sample results in `Stepbystepdoc.md`.
+
+## Download and run for a professor
+
+The professor can download the project from [GitHub as a ZIP](https://github.com/srahul04/PhotonRouteX/archive/refs/heads/main.zip) or clone it:
+
+```powershell
+git clone https://github.com/srahul04/PhotonRouteX.git
+cd PhotonRouteX
+```
+
+Install Python 3.12 or newer. Then, from the project folder, run:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python demo.py
 ```
 
-## Run
+The terminal prints the metrics table. The charts appear in `outputs/`. To adjust the model, try:
 
-```bash
-python demo.py
+```powershell
 python demo.py --penalty 0.5
 python demo.py --penalty 10.0
 python demo.py --grid 10 --flows 20 --penalty 3.0
@@ -23,26 +36,35 @@ python demo.py --mode both
 python demo.py --mode sweep
 ```
 
-`--grid`, `--flows`, and `--penalty` adjust the live demo. `--mode both` (the default) writes `outputs/routing_compare.png` and `outputs/metrics_bars.png`. `--mode sweep` writes `outputs/penalty_sweep.png`.
-
-## Open the live 3D demo
-
-Start the local server from this directory:
+To run the local live page with the Python router, keep this command running in a terminal:
 
 ```powershell
-.\.venv\Scripts\python.exe web_demo.py
+python web_demo.py
 ```
 
-Then open <http://127.0.0.1:8001> in a browser. Keep the server terminal open while presenting; press `Ctrl+C` there when finished. The page uses the existing Python traffic, routing, and metrics modules through a local JSON endpoint. Three.js is loaded from jsDelivr, so the browser needs internet access. Drag to orbit, scroll to zoom, and use **Recompute routing** after changing the controls. If port 8001 is occupied, choose another with `web_demo.py --port 8002` and open the matching URL.
+Then open <http://127.0.0.1:8001>. If that port is occupied, choose another with `python web_demo.py --port 8002` and open `http://127.0.0.1:8002`.
 
-## Inspect outputs
+## Docker
 
-Open the PNG files in `outputs/`. The comparison image shows per-flow routes and red X markers at nodes used by multiple flows. The bars chart summarizes hops, shared nodes, crossing events, shared edges, and modeled loss.
+Build and run the local web demo without installing Python on the host:
 
-## Model Assumptions vs. Real EDA
+```powershell
+docker build -t photon-route-x .
+docker run --rm -p 8001:8001 photon-route-x
+```
 
-`LOSS_PER_HOP` and `LOSS_PER_CROSSING` in `config.py` are simplified simulation model assumptions chosen to make the demo measurable. They are not physical silicon-photonics values, EDA sign-off data, or textbook constants. The grid omits detailed waveguide geometry, process variation, optical/electrical effects, design rules, and technology-specific constraints. Treat the output as a routing trade-off illustration, not a fabrication prediction.
+Open <http://127.0.0.1:8001>. Keep the Docker command running during the demo and press `Ctrl+C` to stop it. To run the command line demo in a container:
 
-## Beginner notes
+```powershell
+docker run --rm photon-route-x python demo.py --penalty 4.0
+```
 
-See `Project_overviewdoc.md` for the objective and Chapter 7 connection, `Stepbystepdoc.md` for presentation steps and verified results, `Code_generationdoc.md` for source listings, and `Codecommentsdoc.md` for a plain language code tour.
+The command line container writes charts inside the container. Use a volume mount if you need those chart files on the host.
+
+## Files to read
+
+`Project_overviewdoc.md` explains the objective and Chapter 7 connection. `Stepbystepdoc.md` has the beginner setup, live walkthrough, sample results, and Q and A. `Code_generationdoc.md` contains source listings. `Codecommentsdoc.md` explains the code in plain language. The private local recitation notes are not part of this repository.
+
+## Model assumptions and real EDA
+
+`LOSS_PER_HOP` and `LOSS_PER_CROSSING` in `config.py` are simplified simulation model assumptions chosen to make a teaching comparison measurable. They are not measured optical values, EDA sign off results, or textbook constants. Shared nodes and shared edges are resource reuse counters in a grid abstraction. They are not exact physical waveguide intersection counts. The model omits geometry, wavelength assignment, thermal tuning, optical power, process variation, design rule checking, and timing closure.
