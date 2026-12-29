@@ -83,7 +83,7 @@ python web_demo.py
 
 The server prints its URL. The default is `http://127.0.0.1:8001`. Open that address in the browser. Leave the terminal open while the page is in use. Press `Ctrl+C` in that terminal when you are done.
 
-The page has a 3D grid, source and destination markers, animated route pulses, shared node markers, and live metric cards. Drag to orbit and scroll to zoom. The **Aware**, **XY baseline**, and **Compare** buttons change which paths are drawn.
+The page has a 3D grid, source and destination markers, animated route pulses, live metrics, route inspection, crossing overlays, and a penalty sweep chart. Drag to orbit and scroll to zoom. The **Aware**, **XY baseline**, and **Compare** buttons change which paths are drawn.
 
 If the default port is occupied, use another one:
 
@@ -93,17 +93,32 @@ python web_demo.py --port 8002
 
 Then open `http://127.0.0.1:8002`.
 
-## 5. Live presentation walkthrough
+## 5. Interactive controls and what they mean
 
-1. Start on the 3D page with the default 8 by 8 grid and 14 flows. Say: “Each colored line is one communication flow. The grid represents possible interconnect routes.”
-2. Click **XY baseline**. Say: “This is the simple shortest route. It moves across X, then Y, so it uses the fewest Manhattan hops.”
-3. Click **Aware**. Point to the glowing red shared nodes. Say: “The aware router sees where previous flows have gone and adds a cost for reused nodes and links.”
-4. Set **Congestion penalty** to `0.5`, then click **Recompute routing**. Point out the low hop count and compare the shared edges.
-5. Set the penalty to `4.0`, click **Recompute routing**, and describe the extra hops as detours.
-6. Set the penalty to `10.0`, click **Recompute routing**. For the fixed default traffic, 4.0 and 10.0 currently produce the same routes. Explain that this traffic pattern has reached a routing choice plateau. Use 0.5 versus 4.0 for a visible contrast.
-7. Click **Compare** to show both route styles. Finish by reading the model assumptions note aloud. Do not describe the modeled units as measured physical loss or energy.
+* **Shuffle** selects deterministic collective shuffle traffic with the familiar default size.
+* **Ring** selects traffic requests that move between neighboring positions around the grid perimeter.
+* **Busy shuffle** uses more flows and a stronger penalty to make congestion easier to see.
+* **Click a colored route** to isolate it. The inspector tells you the flow number, route mode, source, destination, and hop count. Hover also shows a small route label. Click **Clear selected flow** to restore all paths.
+* **Show shared-node X markers and edge heat** controls both overlays. Red X marks are nodes used by multiple flows. Amber segments are edges used repeatedly. The metric cards count those same shared resources.
+* **Penalty sweep** shows modeled loss for the current traffic at six penalty values. Click a point to set the penalty slider and rerun the simulation.
 
-## 6. Verified sample results
+The route tubes are drawn as straight segments between each adjacent pair of grid coordinates in the returned path. There is no smoothing across turns. The page checks that each step moves to a neighboring cell, that summed path steps equal the hop metric, that red marker coordinates equal the shared nodes, and that amber edge reuse equals the shared edge metric. A mismatch raises a visible simulation error instead of silently presenting inconsistent graphics.
+
+## 6. Live presentation walkthrough
+
+1. Start on the 3D page. Say: “Each colored path is one communication flow. The grid is an abstract interconnect. Cyan marks the source and orange marks the destination.”
+2. Click **XY baseline**. Say: “This is the shortest Manhattan route. Each route takes X steps, then Y steps.”
+3. Click **Aware** and leave the overlay checkbox selected. Say: “Red X markers show shared nodes. Amber glowing segments show shared edges. The cards below count the same resource reuse visible here.”
+4. Click one colored path. Read the flow number, endpoints, and hops in the inspector. Say: “I can inspect an individual flow and trace its exact grid path.” Click **Clear selected flow**.
+5. Click **Ring**. Say: “This preset changes the workload to neighbor communication around the perimeter.” Then click **Busy shuffle** and point out the higher flow count and denser traffic.
+6. Click a point on the **Penalty sweep** chart. Say: “Each point reroutes this same traffic sample with a different penalty. The score can rise or fall because detours trade hops against shared resources.”
+7. Return to **Shuffle**. Set **Congestion penalty** to `0.5`, then click **Recompute routing**. Note the route shapes and metrics.
+8. Set the penalty to `4.0`, then recompute. Compare the longer detours and shared edges. For the default Python sample, penalties `4.0` and `10.0` produce the same routes, so use `0.5` versus `4.0` for the clearest change.
+9. Click **Compare** to see both route sets. Toggle the crossing overlay off and on to show how the red and amber marks map to the counts. Finish by reading the model assumptions note aloud.
+
+The hosted GitHub Pages site runs the same visual and local browser routing implementation. Its deterministic browser traffic generator can produce different exact pairs from Python. For reproducible Python numbers and a live Python API, use `python web_demo.py` locally.
+
+## 7. Verified sample results
 
 These numbers were measured with grid `8`, flows `14`, seed `7`, and the current code. Values compare the crossing aware router at each penalty with the same XY baseline.
 
@@ -115,13 +130,17 @@ These numbers were measured with grid `8`, flows `14`, seed `7`, and the current
 
 The XY baseline at all three settings is 88 hops, 30 shared nodes, 52 crossing events, 29 shared edges, and 9.560 modeled loss units. The table is not a promise that crossing aware routing always lowers loss. In this sample it reduces shared edge use, but the higher hop count slightly raises modeled loss. That is a useful tradeoff result, not a failure.
 
-## 7. Beginner friendly Q and A
+## 8. Beginner friendly Q and A
 
 **What does the penalty mean?** It is a knob that says how much the router should avoid places already used by earlier flows. Higher means detours are more acceptable.
 
 **Why does a higher penalty sometimes make the answer worse?** The model has a particular scoring rule and traffic sample. Avoiding a shared place can require extra hops. The demo makes the tradeoff visible; it does not guarantee one metric improves every time.
 
 **Are the red markers real optical crossings?** No. They mark shared grid nodes. Shared edge counts are also simple reuse counts. Real geometry is not modeled.
+
+**Why are some path lines elevated?** Small height offsets keep routes visible when they share a grid connection. These offsets are for screen readability only and are not physical chip layers.
+
+**Does the chart use the same flows as the 3D view?** Yes. The local Python server response includes the exact flow pairs used for visible routes. In browser mode, both use the same deterministic browser-generated flow pairs.
 
 **Is the loss number from silicon photonics data?** No. It uses explicitly labeled simplified simulation model assumptions.
 

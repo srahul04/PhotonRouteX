@@ -6,7 +6,9 @@ Photon Route X is a small routing tradeoff demo for a Computer Architecture Chap
 
 GitHub Pages site: <https://srahul04.github.io/PhotonRouteX/>
 
-The hosted page is static and runs the routing visualization in the browser. Its traffic generator is deterministic, but it uses a browser random number generator, so its exact flow pairs can differ from the Python CLI. The local Python server uses the Python traffic generator and is the reference for the sample results in `Stepbystepdoc.md`.
+The hosted page is static and runs the routing visualization in the browser. Its traffic generator is deterministic, but its exact flow pairs can differ from the Python CLI. The local Python server uses the Python traffic generator and is the reference for sample results in `Stepbystepdoc.md`.
+
+The live page supports route click and hover inspection, shared-node and shared-edge overlays, Shuffle, Ring, and Busy shuffle presets, and a clickable penalty sweep chart. The 3D route segments follow the returned grid paths without smoothing. The page checks that path hops, shared nodes, and shared edge counts match the displayed metrics.
 
 ## Download and run for a professor
 

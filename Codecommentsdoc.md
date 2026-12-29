@@ -126,3 +126,19 @@ The Dockerfile starts with a small Python image, installs `matplotlib`, copies t
 ## `docs/` and `.github/workflows/pages.yml`
 
 The `docs` folder holds the static copies used by GitHub Pages. It includes the HTML and JavaScript page. If the Python API is unavailable, the JavaScript fallback performs the same routing cost and metric calculations in the browser. The GitHub Actions workflow uploads `docs` as the Pages site whenever `main` changes, then deploys it to the project Pages URL.
+
+## New interactive demo details
+
+### `app.js`: route inspection and visual checks
+
+`addRoutes` takes each actual path from the result object and makes one straight 3D segment for every neighboring coordinate pair. It gives every segment a `flow` tag with its mode and flow index. The tag lets the click and hover handlers find the right route and show its details. A selected route gets a brighter color while the others fade.
+
+`addSharedEdgeHeat` counts undirected grid edges from the same path arrays. Edges used more than once get an amber overlay. `addGrid` gets shared-node coordinates from metrics and puts the red X marker on those exact coordinates when the overlay checkbox is on.
+
+`verifyRouteData` checks the input to the rendering code before it draws. It checks that route steps are neighboring cells, sums the route steps and checks the hop metric, recounts shared-node coordinates, and recounts shared edges. If any check disagrees, the simulation reports a visible error and uses its browser fallback. These checks verify that the scene uses consistent route data. They do not validate physical silicon geometry.
+
+`selectRouteAt` uses a Three.js raycaster to see which route segment was clicked. It saves that route's mode and index and redraws it brighter. `updateFlowInspector` reads source, destination, and hop count from the saved route. The pointer hover handler shows the same essentials in a small scene tooltip. The clear button removes the selection.
+
+`renderPenaltySweep` routes the current traffic at penalty values 0, 2, 4, 6, 8, and 10. Local Python API replies include `flow_pairs`, so the chart reroutes exactly the same pairs as the scene. The static browser page uses its own fixed-seed traffic pairs for both chart and scene. Clicking an SVG chart point copies its penalty into the slider and recomputes.
+
+The three preset buttons update the existing pattern, flow count, and penalty controls before recomputing. Shuffle restores the everyday default. Ring selects perimeter neighbor pairs. Busy shuffle increases the number of collective shuffle flows and sets a stronger congestion penalty.

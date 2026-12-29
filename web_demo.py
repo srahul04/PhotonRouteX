@@ -48,6 +48,7 @@ class DemoHandler(SimpleHTTPRequestHandler):
             aware_paths, aware_nodes, aware_edges = route_all(flows, "aware", penalty, grid)
             payload = {
                 "grid": grid, "flows": count, "penalty": penalty, "pattern": pattern,
+                "flow_pairs": flows,
                 "loss_assumptions": {"per_hop": LOSS_PER_HOP,
                                      "per_crossing": LOSS_PER_CROSSING},
                 "baseline": {"paths": base_paths,

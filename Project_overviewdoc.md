@@ -12,7 +12,11 @@ In this project, the red markers mean that multiple flows use the same grid node
 
 Compare a shortest Manhattan route with a route that accounts for previously used nodes and edges. Show the tradeoff through total hops, shared nodes, repeated node visits, repeated edge use, and a simplified modeled loss number. The goal is to make the routing choice visible and discussable in a live demo.
 
-The 3D page calls the Python traffic generator, router, and metrics code through `web_demo.py`. The command line and browser therefore use the same routing logic.
+The local 3D page calls the Python traffic generator, router, and metrics code through `web_demo.py`. GitHub Pages is static, so it uses the matching browser implementation with its own fixed-seed traffic generator. The exact traffic pairs can differ between those two environments.
+
+The visual now supports clicking a route to inspect its source, destination, mode, and hop count. Red X overlays identify shared nodes and amber segments identify shared edges. A toggle hides or shows those markers. Shuffle, Ring, and Busy shuffle presets change the workload with one click. The penalty sweep reroutes the same flow pairs at six penalty values, and a chart point can set the live penalty slider.
+
+The Three.js routes are rendered as straight segments between consecutive coordinates in each returned path. They do not use curved smoothing at turns. Browser checks compare rendered input paths with hop totals, shared node coordinates, and shared edge counts before display.
 
 ## How this connects to Chapter 7
 
@@ -47,7 +51,7 @@ A real silicon photonics flow needs technology specific layout rules and design 
 1. **Motivation:** Chapter 7 data movement and collective communication. Introduce the traffic on light highways analogy.
 2. **Problem model:** Show the square grid and several flows. Explain that XY is short but can reuse busy nodes and edges.
 3. **Routing choices:** Compare XY with crossing aware routing. Explain the penalty as how strongly the router dislikes already used places.
-4. **Live results:** Change the penalty and show the paths and metric cards. Point out the hop versus overlap tradeoff, including cases where modeled loss does not improve.
+4. **Live results:** Inspect an individual flow, switch between traffic presets, and use the penalty sweep chart to show the hop versus overlap tradeoff. Point out cases where modeled loss does not improve.
 5. **Scope and next steps:** State that this is a deterministic software model. Name the physical EDA work that would be needed before making silicon claims.
 
 ## Short introduction for the professor or TA

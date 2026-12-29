@@ -4,33 +4,34 @@ This file contains the runnable project source, grouped by filename. The files b
 
 ## `requirements.txt`
 
-``text
+```text
 matplotlib
-``
+```
 
 ## `.gitignore`
 
-``text
+```text
 .venv/
 __pycache__/
 *.py[cod]
 Recitation_notes_local.md
-``
+photon_route_x.zip
+```
 
 ## `.dockerignore`
 
-``text
+```text
 .git
 .venv
 __pycache__
 *.py[cod]
 Recitation_notes_local.md
 photon_route_x.zip
-``
+```
 
 ## `Dockerfile`
 
-``dockerfile
+```dockerfile
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -46,11 +47,11 @@ COPY . .
 
 EXPOSE 8001
 CMD ["python", "web_demo.py", "--host", "0.0.0.0", "--port", "8001"]
-``
+```
 
 ## `config.py`
 
-``python
+```python
 """Default settings for the lightweight routing demonstration."""
 
 GRID_SIZE = 8
@@ -64,11 +65,11 @@ LOSS_PER_HOP = 0.02
 LOSS_PER_CROSSING = 0.15
 
 OUTPUT_DIR = "outputs"
-``
+```
 
 ## `traffic.py`
 
-``python
+```python
 """Deterministic collective-style traffic patterns on a square grid."""
 
 import random
@@ -107,11 +108,11 @@ def make_flows(grid_size=8, num_flows=14, seed=7, pattern="random"):
     if pattern == "random":
         return random_pairs(grid_size, num_flows, seed)
     raise ValueError("pattern must be 'random' or 'ring'")
-``
+```
 
 ## `routers.py`
 
-``python
+```python
 """Grid routing algorithms and collective usage accounting."""
 
 from collections import Counter
@@ -192,11 +193,11 @@ def route_all(flows, mode="xy", penalty=2.0, grid_size=None):
         node_usage.update(path)
         edge_usage.update(_edge(a, b) for a, b in zip(path, path[1:]))
     return paths, node_usage, edge_usage
-``
+```
 
 ## `metrics.py`
 
-``python
+```python
 """Collective routing metrics using explicitly simplified model assumptions."""
 
 from config import LOSS_PER_CROSSING, LOSS_PER_HOP
@@ -219,11 +220,11 @@ def compute_metrics(paths, node_usage, edge_usage):
         "loss_breakdown": {"hop_loss": hop_loss, "crossing_loss": crossing_loss},
         "crossing_nodes": set(crossing_nodes),
     }
-``
+```
 
 ## `charts.py`
 
-``python
+```python
 """PNG visualizations for paths and metric comparisons."""
 
 from pathlib import Path
@@ -306,11 +307,11 @@ def save_penalty_sweep(results, output_path="outputs/penalty_sweep.png"):
     fig.savefig(path, dpi=160)
     plt.close(fig)
     return path
-``
+```
 
 ## `demo.py`
 
-``python
+```python
 """CLI entry point for the live crossing-aware routing demonstration."""
 
 import argparse
@@ -371,11 +372,11 @@ def main():
 
 if __name__ == "__main__":
     main()
-``
+```
 
 ## `web_demo.py`
 
-``python
+```python
 """Serve the Three.js demo and expose the existing Python simulation as JSON."""
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -426,6 +427,7 @@ class DemoHandler(SimpleHTTPRequestHandler):
             aware_paths, aware_nodes, aware_edges = route_all(flows, "aware", penalty, grid)
             payload = {
                 "grid": grid, "flows": count, "penalty": penalty, "pattern": pattern,
+                "flow_pairs": flows,
                 "loss_assumptions": {"per_hop": LOSS_PER_HOP,
                                      "per_crossing": LOSS_PER_CROSSING},
                 "baseline": {"paths": base_paths,
@@ -469,11 +471,12 @@ def main():
 
 if __name__ == "__main__":
     main()
-``
+
+```
 
 ## `index.html`
 
-``html
+```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -488,6 +491,7 @@ if __name__ == "__main__":
     .shell{position:relative;max-width:1600px;margin:auto;padding:26px 34px 22px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.brand{display:flex;align-items:center;gap:14px}.brandmark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(73,230,255,.38);border-radius:13px;color:var(--cyan);background:linear-gradient(135deg,rgba(73,230,255,.18),rgba(173,124,255,.12));box-shadow:0 0 30px rgba(73,230,255,.12);font-size:22px}.brand h1{font-size:15px;letter-spacing:.17em;text-transform:uppercase;margin:0;font-weight:750}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;margin-top:2px}.live{display:flex;align-items:center;gap:8px;color:#a6b7d5;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.dot{width:7px;height:7px;background:#60edbb;border-radius:50%;box-shadow:0 0 12px #60edbb}
     .heading{display:flex;align-items:end;justify-content:space-between;margin:0 0 18px}.heading h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.045em;line-height:1.08;margin:0;font-weight:650}.heading h2 em{font-style:normal;color:var(--cyan)}.heading p{margin:9px 0 0;color:#a4b1c8;font-size:13px}.assumption{font-size:10px;color:#9ca9bf;border:1px solid var(--line);background:rgba(13,19,32,.65);padding:8px 12px;border-radius:9px;letter-spacing:.035em}.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:stretch}.scene-card,.side-card,.metric-card{border:1px solid var(--line);background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88));box-shadow:0 18px 48px rgba(0,0,0,.22);backdrop-filter:blur(14px);border-radius:16px}.scene-card{min-height:560px;position:relative;overflow:hidden}.scene-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:16px;background:linear-gradient(125deg,rgba(73,230,255,.035),transparent 26%,transparent 72%,rgba(173,124,255,.04))}.canvas{position:absolute;inset:0}.scene-top{position:absolute;z-index:2;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:start;pointer-events:none}.scene-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a8b8d2}.scene-label strong{display:block;color:#ecf4ff;font-size:13px;letter-spacing:.06em;margin-top:4px}.view-chip{pointer-events:auto;border:1px solid rgba(166,187,224,.2);background:rgba(9,14,25,.7);color:#cad7ec;border-radius:8px;padding:8px 10px;font:inherit;font-size:11px;cursor:pointer}.scene-bottom{position:absolute;z-index:2;left:20px;right:20px;bottom:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.legend{display:flex;gap:15px;flex-wrap:wrap;color:#9eaac0;font-size:10px}.legend span{display:flex;gap:6px;align-items:center}.swatch{width:8px;height:8px;border-radius:50%;display:inline-block}.hint{font-size:10px;color:#71809b}
     .side-card{padding:18px 18px 16px;display:flex;flex-direction:column;gap:15px}.side-head{display:flex;align-items:center;justify-content:space-between}.side-head h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0}.reset{border:0;background:transparent;color:#8b9ab3;cursor:pointer;font-size:11px}.control{display:grid;gap:8px}.control-head{display:flex;justify-content:space-between;align-items:center;color:#aab7cb;font-size:11px}.control-head output{color:#f2f7ff;font-variant-numeric:tabular-nums}.range{width:100%;accent-color:var(--cyan);height:4px}.select{width:100%;color:#e8f0fc;background:#101a2b;border:1px solid rgba(151,177,221,.19);border-radius:8px;padding:10px 11px;font:inherit;font-size:12px}.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#0b1220;border:1px solid var(--line);padding:4px;border-radius:10px}.segmented button{border:0;border-radius:7px;background:transparent;color:#8593aa;padding:8px 3px;font:inherit;font-size:10px;cursor:pointer}.segmented button.active{color:#eff9ff;background:linear-gradient(120deg,rgba(73,230,255,.22),rgba(173,124,255,.2));box-shadow:inset 0 0 0 1px rgba(141,199,255,.22)}.run{border:0;border-radius:10px;padding:11px 12px;color:#07121b;font:700 12px inherit;cursor:pointer;background:linear-gradient(100deg,#52e7fd,#9ab8ff 58%,#bd8aff);box-shadow:0 7px 22px rgba(73,230,255,.16);transition:transform .15s,filter .15s}.run:hover{transform:translateY(-1px);filter:brightness(1.08)}.run:disabled{opacity:.55;cursor:wait}.model-note{border-top:1px solid var(--line);padding-top:12px;color:#8391a8;font-size:10px;line-height:1.6}.model-note b{color:#b4c2da;font-weight:600}.status{min-height:14px;color:#92a3bd;font-size:10px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:15px}.metric-card{padding:15px 16px 13px}.metric-top{display:flex;justify-content:space-between;align-items:center;color:#91a0b8;font-size:10px;letter-spacing:.09em;text-transform:uppercase}.metric-value{font-size:25px;font-weight:650;letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}.metric-sub{font-size:10px;color:#7888a2;margin-top:2px}.delta{font-size:10px;padding:3px 7px;border-radius:20px;background:rgba(74,230,255,.1);color:#83edff}.bottomline{display:flex;justify-content:space-between;color:#64748b;font-size:10px;margin:12px 2px 0}.error{color:#ff8192!important}
+    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
     @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 285px}.scene-card{min-height:510px}.metrics{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.shell{padding:18px 14px}.heading{display:block}.assumption{display:inline-block;margin-top:13px}.layout{grid-template-columns:1fr}.scene-card{min-height:440px;order:0}.side-card{order:1}.metrics{grid-template-columns:repeat(2,1fr)}.bottomline{display:block;line-height:1.7}.hint{display:none}}
   </style>
 </head>
@@ -496,29 +500,34 @@ if __name__ == "__main__":
     <header class="topbar"><div class="brand"><div class="brandmark">⌁</div><div><h1>Photon Route X</h1><small>Collective Routing Lab · Chapter 07</small></div></div><div class="live"><i class="dot"></i> live simulation</div></header>
     <section class="heading"><div><h2>Route the light.<br><em>Untangle the collective.</em></h2><p>Explore how shared paths reshape routing cost across a photonic fabric.</p></div><div class="assumption">ILLUSTRATIVE MODEL · NOT EDA SIGN-OFF</div></section>
     <section class="layout">
-      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div class="scene-bottom"><div class="legend"><span><i class="swatch" style="background:#49e6ff"></i>source</span><span><i class="swatch" style="background:#ffae61"></i>destination</span><span><i class="swatch" style="background:#ff526e"></i>shared node</span><span><i class="swatch" style="background:#ad7cff"></i>active route</span></div><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM</div></div></div>
+      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div id="flowTip" class="flow-tip"></div><div class="scene-bottom"><div class="legend"><span><i class="swatch" style="background:#49e6ff"></i>source</span><span><i class="swatch" style="background:#ffae61"></i>destination</span><span><i class="swatch" style="background:#ff526e"></i>shared node</span><span><i class="swatch" style="background:#ffcf70"></i>shared edge heat</span><span><i class="swatch" style="background:#ad7cff"></i>active route</span></div><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A PATH TO INSPECT</div></div></div>
       <aside class="side-card"><div class="side-head"><h3>Experiment controls</h3><button class="reset" id="defaults">Reset</button></div>
         <label class="control"><span class="control-head"><span>Fabric dimension</span><output id="gridOut">8 × 8</output></span><input class="range" id="grid" type="range" min="4" max="12" value="8"></label>
         <label class="control"><span class="control-head"><span>Collective flows</span><output id="flowsOut">14 flows</output></span><input class="range" id="flows" type="range" min="4" max="28" step="1" value="14"></label>
         <label class="control"><span class="control-head"><span>Congestion penalty</span><output id="penaltyOut">2.0×</output></span><input class="range" id="penalty" type="range" min="0" max="10" step="0.1" value="2"></label>
         <label class="control"><span class="control-head"><span>Traffic pattern</span></span><select id="pattern" class="select"><option value="random">Collective shuffle</option><option value="ring">Perimeter ring</option></select></label>
+        <div class="control"><span class="control-head"><span>Quick traffic presets</span><output>click to run</output></span><div class="presets"><button type="button" data-pattern="random">Shuffle</button><button type="button" data-pattern="ring">Ring</button><button type="button" data-pattern="random" data-heavy="true">Busy shuffle</button></div></div>
+        <div class="control"><span class="control-head"><span>Visual overlays</span></span><label class="toggle"><input id="crossingToggle" type="checkbox" checked><span>Show shared-node X markers and edge heat</span></label></div>
         <div class="control"><span class="control-head"><span>Route layer</span></span><div class="segmented"><button data-view="aware" class="active">Aware</button><button data-view="baseline">XY baseline</button><button data-view="both">Compare</button></div></div>
+        <div id="flowInspector" class="flow-inspector">Click a colored path to inspect its flow.</div><button type="button" id="clearFlow" class="flow-clear">Clear selected flow</button>
         <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready · Python simulation connected</div>
         <div class="model-note"><b>Model assumptions.</b> Loss is simplified to <span id="lossNote">0.02</span> units per hop + <span id="crossNote">0.15</span> per shared-node event. These are demo constants, not measured silicon-photonics or textbook values.</div>
       </aside>
     </section>
     <section id="metrics" class="metrics"></section>
+    <section class="analysis-card"><div class="analysis-head"><div><h3>Penalty sweep</h3><p>Same traffic sample, rerouted at each penalty setting.</p></div><span class="chart-legend"><i></i> modeled loss</span></div><div id="sweepChart" class="sweep-chart" role="img" aria-label="Penalty sweep chart"></div></section>
     <footer class="bottomline"><span>Deterministic traffic · sequential routing · shared-resource penalties</span><span>Drag the scene to inspect the fabric</span></footer>
   </main>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
-``
+
+```
 
 ## `app.js`
 
-``javascript
+```javascript
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -550,6 +559,11 @@ let pulseMeshes = [];
 let activeView = 'aware';
 let lastData = null;
 let loading = false;
+let showCrossings = true;
+let selectedFlow = null;
+let cameraGrid = null;
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
 const routePalette = [0x49e6ff, 0x9a7cff, 0x4ce1b6, 0x75a8ff, 0xff79bb, 0x8ae5ff, 0xd093ff, 0x64d5ce, 0xffc36c, 0x8dbbff, 0xe37bff, 0x69f0cf, 0x70c3ff, 0xf28de4];
 
 function point([x, y], grid) {
@@ -581,7 +595,7 @@ function addGrid(grid, crossings) {
   gridHelper.position.y = -0.105;
   gridHelper.material.transparent = true; gridHelper.material.opacity = 0.5; fabric.add(gridHelper);
   for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) {
-    const p = point([x, y], grid); const shared = crossings.has(`${x},${y}`);
+    const p = point([x, y], grid); const shared = showCrossings && crossings.has(`${x},${y}`);
     addNode(p, shared ? 0xff526e : 0x526888, shared ? 0.105 : 0.045, shared ? 1 : 0.75);
     if (shared) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 28), new THREE.MeshBasicMaterial({ color: 0xff526e, transparent: true, opacity: 0.9 }));
@@ -597,12 +611,25 @@ function addGrid(grid, crossings) {
 function addRoutes(paths, grid, mode, animated = true) {
   paths.forEach((path, index) => {
     if (path.length < 2) return;
-    const color = mode === 'baseline' ? 0x5d83bc : routePalette[index % routePalette.length];
-    const alpha = mode === 'baseline' ? 0.3 : 0.72;
-    const points = path.map((p) => { const v = point(p, grid); v.y += mode === 'baseline' ? 0.16 : 0.23 + (index % 5) * 0.012; return v; });
-    const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.02);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(24, path.length * 8), mode === 'baseline' ? 0.012 : 0.019, 5, false), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: alpha }));
-    fabric.add(tube);
+    const selected = selectedFlow && selectedFlow.mode === mode && selectedFlow.index === index;
+    const dimmed = selectedFlow && !selected;
+    const color = selected ? 0xffe08a : mode === 'baseline' ? 0x5d83bc : routePalette[index % routePalette.length];
+    const alpha = dimmed ? 0.07 : selected ? 0.98 : mode === 'baseline' ? 0.34 : 0.78;
+    const y = mode === 'baseline' ? 0.18 : 0.28 + (index % 5) * 0.014;
+    const points = path.map((p) => { const v = point(p, grid); v.y = y; return v; });
+    const curve = new THREE.CurvePath();
+    for (let i = 0; i < points.length - 1; i++) curve.add(new THREE.LineCurve3(points[i], points[i + 1]));
+    for (let i = 0; i < points.length - 1; i++) {
+      const direction = new THREE.Vector3().subVectors(points[i + 1], points[i]);
+      const radius = selected ? 0.034 : mode === 'baseline' ? 0.013 : 0.022;
+      const segment = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, direction.length(), 7), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: alpha }));
+      segment.position.copy(points[i]).add(points[i + 1]).multiplyScalar(0.5);
+      segment.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      segment.userData.flow = { mode, index };
+      fabric.add(segment);
+      const pickTarget = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, direction.length(), 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      pickTarget.position.copy(segment.position); pickTarget.quaternion.copy(segment.quaternion); pickTarget.userData.flow = { mode, index }; fabric.add(pickTarget);
+    }
     if (animated && mode === 'aware') {
       const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
       fabric.add(pulse); pulseMeshes.push({ mesh: pulse, curve, offset: index / Math.max(paths.length, 1), speed: 0.055 + (index % 4) * 0.009 });
@@ -610,6 +637,26 @@ function addRoutes(paths, grid, mode, animated = true) {
     addNode(points[0], 0x49e6ff, 0.085, 1);
     addNode(points[points.length - 1], 0xffae61, 0.085, 1);
   });
+}
+function addSharedEdgeHeat(paths, grid) {
+  if (!showCrossings) return;
+  const usage = new Map();
+  paths.forEach((path) => path.slice(1).forEach((node, i) => {
+    const key = localEdgeKey(path[i], node); usage.set(key, (usage.get(key) || 0) + 1);
+  }));
+  for (const [key, count] of usage) {
+    if (count < 2) continue;
+    const [aText, bText] = key.split('|');
+    const a = aText.split(',').map(Number); const b = bText.split(',').map(Number);
+    const start = point(a, grid); const end = point(b, grid);
+    start.y = end.y = 0.13;
+    const delta = new THREE.Vector3().subVectors(end, start);
+    const heat = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, delta.length(), 8), new THREE.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0.9, toneMapped: false }));
+    heat.position.copy(start).add(end).multiplyScalar(0.5);
+    heat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+    heat.userData.heat = true;
+    fabric.add(heat);
+  }
 }
 function renderFabric(data) {
   lastData = data;
@@ -622,11 +669,12 @@ function renderFabric(data) {
     addRoutes(data.baseline.paths, grid, 'baseline', false);
     addRoutes(data.aware.paths, grid, 'aware', true);
   } else addRoutes(display.paths, grid, activeView, activeView === 'aware');
+  addSharedEdgeHeat(display.paths, grid);
   $('sceneTitle').textContent = activeView === 'both' ? 'XY baseline + crossing-aware' : activeView === 'baseline' ? 'XY baseline routes' : 'Crossing-aware routes';
   const span = (grid - 1) * 1.22;
-  controls.target.set(0, 0, 0);
-  camera.position.set(span * 0.9 + 5, span * 0.9 + 4, span * 1.1 + 6);
+  if (cameraGrid !== grid) { controls.target.set(0, 0, 0); camera.position.set(span * 0.9 + 5, span * 0.9 + 4, span * 1.1 + 6); cameraGrid = grid; }
   controls.update();
+  updateFlowInspector();
   renderMetrics(data);
 }
 function renderMetrics(data) {
@@ -642,8 +690,63 @@ function renderMetrics(data) {
   $('metrics').innerHTML = items.map(([label, value, note, key]) => {
     const delta = Number(aware[key]) - Number(base[key]);
     const sign = delta > 0 ? '+' : '';
-    return `<article class="metric-card"><div class="metric-top">${label}<span class="delta">${activeView === 'baseline' ? 'XY' : `${sign}${key === 'modeled_loss' ? delta.toFixed(2) : delta} vs XY`}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${note}</div></article>`;
+    return `<article class="metric-card"><div class="metric-top">${label}<span class="delta">${activeView === 'baseline' ? 'XY baseline' : `${sign}${key === 'modeled_loss' ? delta.toFixed(2) : delta} vs XY`}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${note}</div></article>`;
   }).join('');
+}
+function updateFlowInspector() {
+  if (!selectedFlow || !lastData) { $('flowInspector').textContent = 'Click a colored path to inspect its flow.'; return; }
+  const paths = lastData[selectedFlow.mode]?.paths;
+  const path = paths?.[selectedFlow.index];
+  if (!path) { selectedFlow = null; $('flowInspector').textContent = 'Click a colored path to inspect its flow.'; return; }
+  const source = path[0]; const destination = path[path.length - 1];
+  $('flowInspector').innerHTML = `<b>Flow ${selectedFlow.index + 1} · ${selectedFlow.mode === 'baseline' ? 'XY baseline' : 'crossing-aware'}</b><br>Source (${source[0]}, ${source[1]}) → destination (${destination[0]}, ${destination[1]}) · ${path.length - 1} hops`;
+}
+function selectRouteAt(event) {
+  const bounds = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+  pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const routeMeshes = fabric.children.filter((object) => object.userData.flow);
+  const hit = raycaster.intersectObjects(routeMeshes, false)[0];
+  if (!hit) return false;
+  selectedFlow = hit.object.userData.flow;
+  renderFabric(lastData);
+  return true;
+}
+function renderPenaltySweep(data) {
+  const values = [0, 2, 4, 6, 8, 10];
+  const results = values.map((penalty) => ({ penalty, loss: localSimulation(data.grid, data.flows, penalty, data.pattern, data.flow_pairs || null).aware.metrics.modeled_loss }));
+  const max = Math.max(1, ...results.map((point) => point.loss));
+  const min = Math.min(0, ...results.map((point) => point.loss));
+  const x = (index) => 24 + index * 128;
+  const y = (value) => 112 - ((value - min) / Math.max(1, max - min)) * 82;
+  const line = results.map((point, index) => `${x(index)},${y(point.loss)}`).join(' ');
+  $('sweepChart').innerHTML = `<svg viewBox="0 0 700 132" preserveAspectRatio="none" aria-label="Modeled loss across congestion penalties"><line x1="20" y1="112" x2="680" y2="112" stroke="#40516c" stroke-width="1"/><polyline points="${line}" fill="none" stroke="#49e6ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${results.map((point, index) => `<g class="sweep-point" data-penalty="${point.penalty}"><circle cx="${x(index)}" cy="${y(point.loss)}" r="5" fill="#49e6ff"/><text x="${x(index)}" y="${y(point.loss) - 11}" fill="#d8eaff" text-anchor="middle" font-size="10">${point.loss.toFixed(2)}</text><text x="${x(index)}" y="129" fill="#8290aa" text-anchor="middle" font-size="10">${point.penalty}×</text></g>`).join('')}</svg>`;
+  $('sweepChart').querySelectorAll('.sweep-point').forEach((dot) => dot.addEventListener('click', () => {
+    $('penalty').value = dot.dataset.penalty; updateReadouts(); recompute();
+  }));
+}
+function verifyRouteData(data) {
+  for (const mode of ['baseline', 'aware']) {
+    const paths = data[mode].paths;
+    const hops = paths.reduce((sum, path) => sum + path.length - 1, 0);
+    if (hops !== data[mode].metrics.total_hops) throw new Error(`${mode} visualization and hop metric disagree`);
+    const nodeUsage = new Map(); const edgeUsage = new Map();
+    for (const path of paths) path.forEach((node, i) => {
+      const nodeKey = `${node[0]},${node[1]}`; nodeUsage.set(nodeKey, (nodeUsage.get(nodeKey) || 0) + 1);
+      if (i) { const edge = localEdgeKey(path[i - 1], node); edgeUsage.set(edge, (edgeUsage.get(edge) || 0) + 1); }
+    });
+    const shared = [...nodeUsage].filter(([, count]) => count > 1).map(([key]) => key).sort();
+    const declared = data[mode].metrics.crossing_nodes.map(([x, y]) => `${x},${y}`).sort();
+    if (shared.join(';') !== declared.join(';')) throw new Error(`${mode} crossing markers and route data disagree`);
+    const edgeCrossings = [...edgeUsage.values()].reduce((sum, count) => sum + (count > 1 ? count - 1 : 0), 0);
+    if (edgeCrossings !== data[mode].metrics.edge_crossings) throw new Error(`${mode} edge heat and metric disagree`);
+    for (const path of paths) for (let i = 1; i < path.length; i++) {
+      const distance = Math.abs(path[i][0] - path[i - 1][0]) + Math.abs(path[i][1] - path[i - 1][1]);
+      if (distance !== 1) throw new Error(`${mode} path has a non-grid step`);
+    }
+  }
+  return true;
 }
 function updateReadouts() {
   $('gridOut').textContent = `${$('grid').value} × ${$('grid').value}`;
@@ -739,8 +842,8 @@ function localMetrics(result, lossPerHop, lossPerCrossing) {
     crossing_nodes: sharedNodes.map(([key]) => key.split(',').map(Number)),
   };
 }
-function localSimulation(grid, count, penalty, pattern) {
-  const flows = makeLocalFlows(grid, count, pattern);
+function localSimulation(grid, count, penalty, pattern, flowsOverride = null) {
+  const flows = flowsOverride || makeLocalFlows(grid, count, pattern);
   const baseline = localRouteAll(flows, 'xy', penalty, grid);
   const aware = localRouteAll(flows, 'aware', penalty, grid);
   const lossPerHop = 0.02; const lossPerCrossing = 0.15;
@@ -760,27 +863,59 @@ async function recompute() {
     const response = await fetch(`/api/simulate?${query}`);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Simulation request failed');
+    verifyRouteData(data);
     $('lossNote').textContent = data.loss_assumptions.per_hop;
     $('crossNote').textContent = data.loss_assumptions.per_crossing;
     renderFabric(data);
+    renderPenaltySweep(data);
     $('status').textContent = `Updated · ${data.flows} flows · penalty ${Number(data.penalty).toFixed(1)}×`;
   } catch (error) {
     const data = localSimulation(Number($('grid').value), Number($('flows').value), Number($('penalty').value), $('pattern').value);
+    verifyRouteData(data);
     $('lossNote').textContent = data.loss_assumptions.per_hop;
     $('crossNote').textContent = data.loss_assumptions.per_crossing;
     renderFabric(data);
-    $('status').textContent = `Updated in browser mode · Python API unavailable`;
+    renderPenaltySweep(data);
+    const verificationFailed = error.message.includes('disagree') || error.message.includes('non-grid step');
+    $('status').textContent = verificationFailed ? `Route verification failed · ${error.message}` : 'Updated in browser mode · Python API unavailable';
+    if (verificationFailed) $('status').classList.add('error');
   } finally { loading = false; $('run').disabled = false; }
 }
 document.querySelectorAll('.segmented button').forEach((button) => button.addEventListener('click', () => {
   document.querySelectorAll('.segmented button').forEach((b) => b.classList.remove('active'));
-  button.classList.add('active'); activeView = button.dataset.view;
+  button.classList.add('active'); activeView = button.dataset.view; selectedFlow = null;
   if (lastData) renderFabric(lastData);
+}));
+document.querySelectorAll('.presets button').forEach((button) => button.addEventListener('click', () => {
+  $('pattern').value = button.dataset.pattern;
+  if (button.dataset.heavy) { $('flows').value = 24; $('penalty').value = 4; }
+  else if (button.dataset.pattern === 'ring') { $('flows').value = 20; $('penalty').value = 3; }
+  else { $('flows').value = 14; $('penalty').value = 2; }
+  selectedFlow = null; updateReadouts(); recompute();
 }));
 for (const id of ['grid', 'flows', 'penalty']) $(id).addEventListener('input', updateReadouts);
 $('run').addEventListener('click', recompute);
-$('defaults').addEventListener('click', () => { $('grid').value = 8; $('flows').value = 14; $('penalty').value = 2; $('pattern').value = 'random'; updateReadouts(); recompute(); });
-$('cameraBtn').addEventListener('click', () => { if (lastData) renderFabric(lastData); });
+$('defaults').addEventListener('click', () => { $('grid').value = 8; $('flows').value = 14; $('penalty').value = 2; $('pattern').value = 'random'; selectedFlow = null; updateReadouts(); recompute(); });
+$('cameraBtn').addEventListener('click', () => { cameraGrid = null; if (lastData) renderFabric(lastData); });
+$('clearFlow').addEventListener('click', () => { selectedFlow = null; if (lastData) renderFabric(lastData); });
+$('crossingToggle').addEventListener('change', () => { showCrossings = $('crossingToggle').checked; if (lastData) renderFabric(lastData); });
+renderer.domElement.addEventListener('click', selectRouteAt);
+renderer.domElement.addEventListener('pointermove', (event) => {
+  const bounds = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+  pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.flow), false)[0];
+  const tip = $('flowTip');
+  if (!hit || !lastData) { tip.style.display = 'none'; return; }
+  const { mode, index } = hit.object.userData.flow;
+  const path = lastData[mode].paths[index];
+  tip.innerHTML = `<b>Flow ${index + 1}</b> · ${mode === 'baseline' ? 'XY' : 'aware'}<br>(${path[0].join(', ')}) → (${path[path.length - 1].join(', ')}) · ${path.length - 1} hops`;
+  tip.style.display = 'block';
+  tip.style.bottom = 'auto';
+  tip.style.left = `${Math.max(12, Math.min(event.clientX - bounds.left + 12, bounds.width - 250))}px`;
+  tip.style.top = `${Math.max(50, event.clientY - bounds.top - 40)}px`;
+});
 function resize() {
   const width = sceneHost.clientWidth; const height = sceneHost.clientHeight;
   camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height);
@@ -794,11 +929,12 @@ function animate() {
   controls.update(); renderer.render(scene, camera);
 }
 updateReadouts(); animate(); recompute();
-``
+
+```
 
 ## `docs/index.html`
 
-``html
+```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -813,6 +949,7 @@ updateReadouts(); animate(); recompute();
     .shell{position:relative;max-width:1600px;margin:auto;padding:26px 34px 22px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.brand{display:flex;align-items:center;gap:14px}.brandmark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(73,230,255,.38);border-radius:13px;color:var(--cyan);background:linear-gradient(135deg,rgba(73,230,255,.18),rgba(173,124,255,.12));box-shadow:0 0 30px rgba(73,230,255,.12);font-size:22px}.brand h1{font-size:15px;letter-spacing:.17em;text-transform:uppercase;margin:0;font-weight:750}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;margin-top:2px}.live{display:flex;align-items:center;gap:8px;color:#a6b7d5;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.dot{width:7px;height:7px;background:#60edbb;border-radius:50%;box-shadow:0 0 12px #60edbb}
     .heading{display:flex;align-items:end;justify-content:space-between;margin:0 0 18px}.heading h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.045em;line-height:1.08;margin:0;font-weight:650}.heading h2 em{font-style:normal;color:var(--cyan)}.heading p{margin:9px 0 0;color:#a4b1c8;font-size:13px}.assumption{font-size:10px;color:#9ca9bf;border:1px solid var(--line);background:rgba(13,19,32,.65);padding:8px 12px;border-radius:9px;letter-spacing:.035em}.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:stretch}.scene-card,.side-card,.metric-card{border:1px solid var(--line);background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88));box-shadow:0 18px 48px rgba(0,0,0,.22);backdrop-filter:blur(14px);border-radius:16px}.scene-card{min-height:560px;position:relative;overflow:hidden}.scene-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:16px;background:linear-gradient(125deg,rgba(73,230,255,.035),transparent 26%,transparent 72%,rgba(173,124,255,.04))}.canvas{position:absolute;inset:0}.scene-top{position:absolute;z-index:2;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:start;pointer-events:none}.scene-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a8b8d2}.scene-label strong{display:block;color:#ecf4ff;font-size:13px;letter-spacing:.06em;margin-top:4px}.view-chip{pointer-events:auto;border:1px solid rgba(166,187,224,.2);background:rgba(9,14,25,.7);color:#cad7ec;border-radius:8px;padding:8px 10px;font:inherit;font-size:11px;cursor:pointer}.scene-bottom{position:absolute;z-index:2;left:20px;right:20px;bottom:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.legend{display:flex;gap:15px;flex-wrap:wrap;color:#9eaac0;font-size:10px}.legend span{display:flex;gap:6px;align-items:center}.swatch{width:8px;height:8px;border-radius:50%;display:inline-block}.hint{font-size:10px;color:#71809b}
     .side-card{padding:18px 18px 16px;display:flex;flex-direction:column;gap:15px}.side-head{display:flex;align-items:center;justify-content:space-between}.side-head h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0}.reset{border:0;background:transparent;color:#8b9ab3;cursor:pointer;font-size:11px}.control{display:grid;gap:8px}.control-head{display:flex;justify-content:space-between;align-items:center;color:#aab7cb;font-size:11px}.control-head output{color:#f2f7ff;font-variant-numeric:tabular-nums}.range{width:100%;accent-color:var(--cyan);height:4px}.select{width:100%;color:#e8f0fc;background:#101a2b;border:1px solid rgba(151,177,221,.19);border-radius:8px;padding:10px 11px;font:inherit;font-size:12px}.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#0b1220;border:1px solid var(--line);padding:4px;border-radius:10px}.segmented button{border:0;border-radius:7px;background:transparent;color:#8593aa;padding:8px 3px;font:inherit;font-size:10px;cursor:pointer}.segmented button.active{color:#eff9ff;background:linear-gradient(120deg,rgba(73,230,255,.22),rgba(173,124,255,.2));box-shadow:inset 0 0 0 1px rgba(141,199,255,.22)}.run{border:0;border-radius:10px;padding:11px 12px;color:#07121b;font:700 12px inherit;cursor:pointer;background:linear-gradient(100deg,#52e7fd,#9ab8ff 58%,#bd8aff);box-shadow:0 7px 22px rgba(73,230,255,.16);transition:transform .15s,filter .15s}.run:hover{transform:translateY(-1px);filter:brightness(1.08)}.run:disabled{opacity:.55;cursor:wait}.model-note{border-top:1px solid var(--line);padding-top:12px;color:#8391a8;font-size:10px;line-height:1.6}.model-note b{color:#b4c2da;font-weight:600}.status{min-height:14px;color:#92a3bd;font-size:10px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:15px}.metric-card{padding:15px 16px 13px}.metric-top{display:flex;justify-content:space-between;align-items:center;color:#91a0b8;font-size:10px;letter-spacing:.09em;text-transform:uppercase}.metric-value{font-size:25px;font-weight:650;letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}.metric-sub{font-size:10px;color:#7888a2;margin-top:2px}.delta{font-size:10px;padding:3px 7px;border-radius:20px;background:rgba(74,230,255,.1);color:#83edff}.bottomline{display:flex;justify-content:space-between;color:#64748b;font-size:10px;margin:12px 2px 0}.error{color:#ff8192!important}
+    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
     @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 285px}.scene-card{min-height:510px}.metrics{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.shell{padding:18px 14px}.heading{display:block}.assumption{display:inline-block;margin-top:13px}.layout{grid-template-columns:1fr}.scene-card{min-height:440px;order:0}.side-card{order:1}.metrics{grid-template-columns:repeat(2,1fr)}.bottomline{display:block;line-height:1.7}.hint{display:none}}
   </style>
 </head>
@@ -821,309 +958,34 @@ updateReadouts(); animate(); recompute();
     <header class="topbar"><div class="brand"><div class="brandmark">⌁</div><div><h1>Photon Route X</h1><small>Collective Routing Lab · Chapter 07</small></div></div><div class="live"><i class="dot"></i> live simulation</div></header>
     <section class="heading"><div><h2>Route the light.<br><em>Untangle the collective.</em></h2><p>Explore how shared paths reshape routing cost across a photonic fabric.</p></div><div class="assumption">ILLUSTRATIVE MODEL · NOT EDA SIGN-OFF</div></section>
     <section class="layout">
-      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div class="scene-bottom"><div class="legend"><span><i class="swatch" style="background:#49e6ff"></i>source</span><span><i class="swatch" style="background:#ffae61"></i>destination</span><span><i class="swatch" style="background:#ff526e"></i>shared node</span><span><i class="swatch" style="background:#ad7cff"></i>active route</span></div><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM</div></div></div>
+      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div id="flowTip" class="flow-tip"></div><div class="scene-bottom"><div class="legend"><span><i class="swatch" style="background:#49e6ff"></i>source</span><span><i class="swatch" style="background:#ffae61"></i>destination</span><span><i class="swatch" style="background:#ff526e"></i>shared node</span><span><i class="swatch" style="background:#ffcf70"></i>shared edge heat</span><span><i class="swatch" style="background:#ad7cff"></i>active route</span></div><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A PATH TO INSPECT</div></div></div>
       <aside class="side-card"><div class="side-head"><h3>Experiment controls</h3><button class="reset" id="defaults">Reset</button></div>
         <label class="control"><span class="control-head"><span>Fabric dimension</span><output id="gridOut">8 × 8</output></span><input class="range" id="grid" type="range" min="4" max="12" value="8"></label>
         <label class="control"><span class="control-head"><span>Collective flows</span><output id="flowsOut">14 flows</output></span><input class="range" id="flows" type="range" min="4" max="28" step="1" value="14"></label>
         <label class="control"><span class="control-head"><span>Congestion penalty</span><output id="penaltyOut">2.0×</output></span><input class="range" id="penalty" type="range" min="0" max="10" step="0.1" value="2"></label>
         <label class="control"><span class="control-head"><span>Traffic pattern</span></span><select id="pattern" class="select"><option value="random">Collective shuffle</option><option value="ring">Perimeter ring</option></select></label>
+        <div class="control"><span class="control-head"><span>Quick traffic presets</span><output>click to run</output></span><div class="presets"><button type="button" data-pattern="random">Shuffle</button><button type="button" data-pattern="ring">Ring</button><button type="button" data-pattern="random" data-heavy="true">Busy shuffle</button></div></div>
+        <div class="control"><span class="control-head"><span>Visual overlays</span></span><label class="toggle"><input id="crossingToggle" type="checkbox" checked><span>Show shared-node X markers and edge heat</span></label></div>
         <div class="control"><span class="control-head"><span>Route layer</span></span><div class="segmented"><button data-view="aware" class="active">Aware</button><button data-view="baseline">XY baseline</button><button data-view="both">Compare</button></div></div>
+        <div id="flowInspector" class="flow-inspector">Click a colored path to inspect its flow.</div><button type="button" id="clearFlow" class="flow-clear">Clear selected flow</button>
         <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready · Python simulation connected</div>
         <div class="model-note"><b>Model assumptions.</b> Loss is simplified to <span id="lossNote">0.02</span> units per hop + <span id="crossNote">0.15</span> per shared-node event. These are demo constants, not measured silicon-photonics or textbook values.</div>
       </aside>
     </section>
     <section id="metrics" class="metrics"></section>
+    <section class="analysis-card"><div class="analysis-head"><div><h3>Penalty sweep</h3><p>Same traffic sample, rerouted at each penalty setting.</p></div><span class="chart-legend"><i></i> modeled loss</span></div><div id="sweepChart" class="sweep-chart" role="img" aria-label="Penalty sweep chart"></div></section>
     <footer class="bottomline"><span>Deterministic traffic · sequential routing · shared-resource penalties</span><span>Drag the scene to inspect the fabric</span></footer>
   </main>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
-``
 
-## `docs/app.js`
-
-``javascript
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-const $ = (id) => document.getElementById(id);
-const sceneHost = $('scene');
-const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0a1020, 0.018);
-const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 180);
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(sceneHost.clientWidth, sceneHost.clientHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
-sceneHost.appendChild(renderer.domElement);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 9;
-controls.maxDistance = 38;
-controls.maxPolarAngle = Math.PI * 0.48;
-scene.add(new THREE.HemisphereLight(0x9dcfff, 0x161329, 1.55));
-const keyLight = new THREE.PointLight(0x51dfff, 95, 35); keyLight.position.set(-5, 8, 4); scene.add(keyLight);
-const fillLight = new THREE.PointLight(0x9a6dff, 75, 35); fillLight.position.set(6, 3, -5); scene.add(fillLight);
-
-let fabric = new THREE.Group();
-scene.add(fabric);
-let pulseMeshes = [];
-let activeView = 'aware';
-let lastData = null;
-let loading = false;
-const routePalette = [0x49e6ff, 0x9a7cff, 0x4ce1b6, 0x75a8ff, 0xff79bb, 0x8ae5ff, 0xd093ff, 0x64d5ce, 0xffc36c, 0x8dbbff, 0xe37bff, 0x69f0cf, 0x70c3ff, 0xf28de4];
-
-function point([x, y], grid) {
-  const spacing = 1.22;
-  return new THREE.Vector3((x - (grid - 1) / 2) * spacing, 0.12, (y - (grid - 1) / 2) * spacing);
-}
-function clearFabric() {
-  fabric.traverse((obj) => {
-    if (obj.geometry) obj.geometry.dispose();
-    if (obj.material) (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m) => m.dispose());
-  });
-  scene.remove(fabric);
-  fabric = new THREE.Group();
-  scene.add(fabric);
-  pulseMeshes = [];
-}
-function addNode(position, color, radius, opacity = 1) {
-  const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.65, roughness: 0.28, metalness: 0.15, transparent: opacity < 1, opacity });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 18, 14), material);
-  mesh.position.copy(position); mesh.position.y += 0.08; fabric.add(mesh);
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(radius * 2.4, 16, 12), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false }));
-  glow.position.copy(mesh.position); fabric.add(glow);
-}
-function addGrid(grid, crossings) {
-  const span = (grid - 1) * 1.22;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(span + 1.1, span + 1.1), new THREE.MeshStandardMaterial({ color: 0x111b30, roughness: 0.9, metalness: 0.05 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.12; fabric.add(floor);
-  const gridHelper = new THREE.GridHelper(span + 1.1, grid - 1, 0x315178, 0x1d2c47);
-  gridHelper.position.y = -0.105;
-  gridHelper.material.transparent = true; gridHelper.material.opacity = 0.5; fabric.add(gridHelper);
-  for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) {
-    const p = point([x, y], grid); const shared = crossings.has(`${x},${y}`);
-    addNode(p, shared ? 0xff526e : 0x526888, shared ? 0.105 : 0.045, shared ? 1 : 0.75);
-    if (shared) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 28), new THREE.MeshBasicMaterial({ color: 0xff526e, transparent: true, opacity: 0.9 }));
-      ring.rotation.x = Math.PI / 2; ring.position.copy(p); ring.position.y = 0.17; fabric.add(ring);
-      const crossMat = new THREE.MeshBasicMaterial({ color: 0xff526e });
-      for (const angle of [Math.PI / 4, -Math.PI / 4]) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.035), crossMat);
-        bar.position.copy(p); bar.position.y = 0.21; bar.rotation.y = angle; fabric.add(bar);
-      }
-    }
-  }
-}
-function addRoutes(paths, grid, mode, animated = true) {
-  paths.forEach((path, index) => {
-    if (path.length < 2) return;
-    const color = mode === 'baseline' ? 0x5d83bc : routePalette[index % routePalette.length];
-    const alpha = mode === 'baseline' ? 0.3 : 0.72;
-    const points = path.map((p) => { const v = point(p, grid); v.y += mode === 'baseline' ? 0.16 : 0.23 + (index % 5) * 0.012; return v; });
-    const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.02);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(24, path.length * 8), mode === 'baseline' ? 0.012 : 0.019, 5, false), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: alpha }));
-    fabric.add(tube);
-    if (animated && mode === 'aware') {
-      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
-      fabric.add(pulse); pulseMeshes.push({ mesh: pulse, curve, offset: index / Math.max(paths.length, 1), speed: 0.055 + (index % 4) * 0.009 });
-    }
-    addNode(points[0], 0x49e6ff, 0.085, 1);
-    addNode(points[points.length - 1], 0xffae61, 0.085, 1);
-  });
-}
-function renderFabric(data) {
-  lastData = data;
-  clearFabric();
-  const grid = data.grid;
-  const display = activeView === 'both' ? data.aware : data[activeView];
-  const crossings = new Set(display.metrics.crossing_nodes.map(([x, y]) => `${x},${y}`));
-  addGrid(grid, crossings);
-  if (activeView === 'both') {
-    addRoutes(data.baseline.paths, grid, 'baseline', false);
-    addRoutes(data.aware.paths, grid, 'aware', true);
-  } else addRoutes(display.paths, grid, activeView, activeView === 'aware');
-  $('sceneTitle').textContent = activeView === 'both' ? 'XY baseline + crossing-aware' : activeView === 'baseline' ? 'XY baseline routes' : 'Crossing-aware routes';
-  const span = (grid - 1) * 1.22;
-  controls.target.set(0, 0, 0);
-  camera.position.set(span * 0.9 + 5, span * 0.9 + 4, span * 1.1 + 6);
-  controls.update();
-  renderMetrics(data);
-}
-function renderMetrics(data) {
-  const base = data.baseline.metrics; const aware = data.aware.metrics;
-  const shown = activeView === 'baseline' ? base : aware;
-  const items = [
-    ['Total hops', shown.total_hops, 'Manhattan + detour steps', 'total_hops'],
-    ['Shared nodes', shown.unique_crossing_nodes, 'Nodes used by multiple flows', 'unique_crossing_nodes'],
-    ['Crossing events', shown.crossing_events, 'Additional node traversals', 'crossing_events'],
-    ['Shared edges', shown.edge_crossings, 'Additional edge traversals', 'edge_crossings'],
-    ['Modeled loss', shown.modeled_loss.toFixed(2), 'Simplified model units', 'modeled_loss'],
-  ];
-  $('metrics').innerHTML = items.map(([label, value, note, key]) => {
-    const delta = Number(aware[key]) - Number(base[key]);
-    const sign = delta > 0 ? '+' : '';
-    return `<article class="metric-card"><div class="metric-top">${label}<span class="delta">${activeView === 'baseline' ? 'XY' : `${sign}${key === 'modeled_loss' ? delta.toFixed(2) : delta} vs XY`}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${note}</div></article>`;
-  }).join('');
-}
-function updateReadouts() {
-  $('gridOut').textContent = `${$('grid').value} × ${$('grid').value}`;
-  $('flowsOut').textContent = `${$('flows').value} flows`;
-  $('penaltyOut').textContent = `${Number($('penalty').value).toFixed(1)}×`;
-}
-function makeLocalFlows(grid, count, pattern) {
-  if (pattern === 'ring') {
-    const edge = [];
-    for (let x = 0; x < grid; x++) edge.push([x, 0]);
-    for (let y = 1; y < grid; y++) edge.push([grid - 1, y]);
-    for (let x = grid - 2; x >= 0; x--) edge.push([x, grid - 1]);
-    for (let y = grid - 2; y > 0; y--) edge.push([0, y]);
-    return Array.from({ length: count }, (_, i) => [edge[i % edge.length], edge[(i + 1) % edge.length]]);
-  }
-  // A small fixed-seed browser generator keeps the static Pages demo repeatable.
-  let seed = 7;
-  const random = () => {
-    let value = seed += 0x6D2B79F5;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-  const cells = Array.from({ length: grid * grid }, (_, i) => [i % grid, Math.floor(i / grid)]);
-  return Array.from({ length: count }, () => {
-    const source = Math.floor(random() * cells.length);
-    let destination = Math.floor(random() * cells.length);
-    if (destination === source) destination = (destination + 1) % cells.length;
-    return [cells[source], cells[destination]];
-  });
-}
-function localEdgeKey(a, b) {
-  const first = a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]) ? a : b;
-  const second = first === a ? b : a;
-  return `${first[0]},${first[1]}|${second[0]},${second[1]}`;
-}
-function localXYRoute(source, destination) {
-  const [xEnd, yEnd] = destination;
-  let [x, y] = source;
-  const path = [[x, y]];
-  while (x !== xEnd) { x += xEnd > x ? 1 : -1; path.push([x, y]); }
-  while (y !== yEnd) { y += yEnd > y ? 1 : -1; path.push([x, y]); }
-  return path;
-}
-function localAwareRoute(source, destination, nodeUsage, edgeUsage, penalty, grid) {
-  const key = (point) => `${point[0]},${point[1]}`;
-  const start = key(source); const goal = key(destination);
-  const points = new Map([[start, source]]);
-  const best = new Map([[start, 0]]); const parent = new Map();
-  const queue = [{ point: source, cost: 0, order: 0 }]; let order = 1;
-  while (queue.length) {
-    queue.sort((a, b) => a.cost - b.cost || a.order - b.order);
-    const current = queue.shift(); const currentKey = key(current.point);
-    if (currentKey === goal) break;
-    if (current.cost !== best.get(currentKey)) continue;
-    const [x, y] = current.point;
-    for (const next of [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]]) {
-      if (next[0] < 0 || next[1] < 0 || next[0] >= grid || next[1] >= grid) continue;
-      const nextKey = key(next);
-      const cost = current.cost + 1 + penalty * ((nodeUsage[nextKey] || 0) + (edgeUsage[localEdgeKey(current.point, next)] || 0));
-      if (cost < (best.get(nextKey) ?? Infinity)) {
-        best.set(nextKey, cost); parent.set(nextKey, currentKey); points.set(nextKey, next);
-        queue.push({ point: next, cost, order: order++ });
-      }
-    }
-  }
-  const path = [destination]; let cursor = goal;
-  while (cursor !== start) { cursor = parent.get(cursor); path.push(points.get(cursor)); }
-  return path.reverse();
-}
-function localRouteAll(flows, mode, penalty, grid) {
-  const paths = []; const nodeUsage = {}; const edgeUsage = {};
-  for (const [source, destination] of flows) {
-    const path = mode === 'xy' ? localXYRoute(source, destination) : localAwareRoute(source, destination, nodeUsage, edgeUsage, penalty, grid);
-    paths.push(path);
-    for (const node of path) { const key = `${node[0]},${node[1]}`; nodeUsage[key] = (nodeUsage[key] || 0) + 1; }
-    for (let i = 0; i < path.length - 1; i++) { const key = localEdgeKey(path[i], path[i + 1]); edgeUsage[key] = (edgeUsage[key] || 0) + 1; }
-  }
-  return { paths, nodeUsage, edgeUsage };
-}
-function localMetrics(result, lossPerHop, lossPerCrossing) {
-  const totalHops = result.paths.reduce((sum, path) => sum + path.length - 1, 0);
-  const sharedNodes = Object.entries(result.nodeUsage).filter(([, count]) => count > 1);
-  const crossingEvents = sharedNodes.reduce((sum, [, count]) => sum + count - 1, 0);
-  const edgeCrossings = Object.values(result.edgeUsage).reduce((sum, count) => sum + (count > 1 ? count - 1 : 0), 0);
-  return {
-    total_hops: totalHops,
-    unique_crossing_nodes: sharedNodes.length,
-    crossing_events: crossingEvents,
-    edge_crossings: edgeCrossings,
-    modeled_loss: totalHops * lossPerHop + crossingEvents * lossPerCrossing,
-    loss_breakdown: { hop_loss: totalHops * lossPerHop, crossing_loss: crossingEvents * lossPerCrossing },
-    crossing_nodes: sharedNodes.map(([key]) => key.split(',').map(Number)),
-  };
-}
-function localSimulation(grid, count, penalty, pattern) {
-  const flows = makeLocalFlows(grid, count, pattern);
-  const baseline = localRouteAll(flows, 'xy', penalty, grid);
-  const aware = localRouteAll(flows, 'aware', penalty, grid);
-  const lossPerHop = 0.02; const lossPerCrossing = 0.15;
-  return {
-    grid, flows: count, penalty, pattern,
-    loss_assumptions: { per_hop: lossPerHop, per_crossing: lossPerCrossing },
-    baseline: { paths: baseline.paths, metrics: localMetrics(baseline, lossPerHop, lossPerCrossing) },
-    aware: { paths: aware.paths, metrics: localMetrics(aware, lossPerHop, lossPerCrossing) },
-  };
-}
-async function recompute() {
-  if (loading) return;
-  loading = true; $('run').disabled = true; $('status').textContent = 'Routing flows through the Python model…'; $('status').classList.remove('error');
-  updateReadouts();
-  const query = new URLSearchParams({ grid: $('grid').value, flows: $('flows').value, penalty: $('penalty').value, pattern: $('pattern').value });
-  try {
-    const response = await fetch(`/api/simulate?${query}`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Simulation request failed');
-    $('lossNote').textContent = data.loss_assumptions.per_hop;
-    $('crossNote').textContent = data.loss_assumptions.per_crossing;
-    renderFabric(data);
-    $('status').textContent = `Updated · ${data.flows} flows · penalty ${Number(data.penalty).toFixed(1)}×`;
-  } catch (error) {
-    const data = localSimulation(Number($('grid').value), Number($('flows').value), Number($('penalty').value), $('pattern').value);
-    $('lossNote').textContent = data.loss_assumptions.per_hop;
-    $('crossNote').textContent = data.loss_assumptions.per_crossing;
-    renderFabric(data);
-    $('status').textContent = `Updated in browser mode · Python API unavailable`;
-  } finally { loading = false; $('run').disabled = false; }
-}
-document.querySelectorAll('.segmented button').forEach((button) => button.addEventListener('click', () => {
-  document.querySelectorAll('.segmented button').forEach((b) => b.classList.remove('active'));
-  button.classList.add('active'); activeView = button.dataset.view;
-  if (lastData) renderFabric(lastData);
-}));
-for (const id of ['grid', 'flows', 'penalty']) $(id).addEventListener('input', updateReadouts);
-$('run').addEventListener('click', recompute);
-$('defaults').addEventListener('click', () => { $('grid').value = 8; $('flows').value = 14; $('penalty').value = 2; $('pattern').value = 'random'; updateReadouts(); recompute(); });
-$('cameraBtn').addEventListener('click', () => { if (lastData) renderFabric(lastData); });
-function resize() {
-  const width = sceneHost.clientWidth; const height = sceneHost.clientHeight;
-  camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height);
-}
-new ResizeObserver(resize).observe(sceneHost);
-const clock = new THREE.Clock();
-function animate() {
-  requestAnimationFrame(animate);
-  const time = clock.getElapsedTime();
-  for (const pulse of pulseMeshes) pulse.mesh.position.copy(pulse.curve.getPoint((time * pulse.speed + pulse.offset) % 1));
-  controls.update(); renderer.render(scene, camera);
-}
-updateReadouts(); animate(); recompute();
-``
+```
 
 ## `.github/workflows/pages.yml`
 
-``yaml
+```yaml
 name: Deploy Photon Route X to GitHub Pages
 
 on:
@@ -1158,4 +1020,4 @@ jobs:
       - name: Deploy static site
         id: deployment
         uses: actions/deploy-pages@v4
-``
+```
