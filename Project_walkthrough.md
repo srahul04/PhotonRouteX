@@ -39,6 +39,8 @@ The loss constants are **simplified simulation model assumptions**. They are not
 
 The visual model uses Three.js. The hosted site loads Three.js from jsDelivr, so the browser needs internet access.
 
+Scroll below the penalty chart to the **Legend · reading the fabric** panel. Its swatches match the actual 3D elements: cyan source, orange destination, red shared-node X, yellow shared-edge line, multicolor crossing-aware paths, blue XY paths, gray grid nodes, and the pale yellow selected path.
+
 ### Try one clear experiment
 
 1. Start with **Shuffle** and the displayed default values.

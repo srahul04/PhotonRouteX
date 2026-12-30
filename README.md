@@ -7,7 +7,7 @@ Photon Route X is an interactive teaching project about routing many chip-to-chi
 
 **GitHub Pages:** [Open Photon Route X](https://srahul04.github.io/PhotonRouteX/)
 
-No installation is needed. In the page, try **Shuffle**, **Ring**, and **Busy shuffle**. Change the penalty slider and select a route to inspect it. The charts and counters update with the selected traffic.
+No installation is needed. In the page, try **Shuffle**, **Ring**, and **Busy shuffle**. Change the penalty slider and select a route or grid node to inspect it. The charts and counters update with the selected traffic. Scroll below the chart for the full color and marker legend.
 
 ## Run it with Docker
 
