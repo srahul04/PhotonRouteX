@@ -1,6 +1,7 @@
 # Photon Route X
 
-A small interactive demo of how a group of chip-to-chip data flows can share a grid route. It compares shortest paths with routes that try to avoid busy places.
+
+Photon Route X is an interactive teaching project about routing many chip-to-chip data flows across a shared grid. It compares shortest XY paths with crossing-aware routes that can avoid busy nodes and edges, then shows the tradeoff through a 3D visualization, live metrics, and charts. The project connects to Chapter 7 by illustrating why data movement and interconnect sharing matter in domain-specific architectures and chiplet systems.
 
 ## Open the demo
 
