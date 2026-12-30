@@ -31,6 +31,7 @@ let lastData = null;
 let loading = false;
 let showCrossings = true;
 let selectedFlow = null;
+let selectedNode = null;
 let cameraGrid = null;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -50,23 +51,33 @@ function clearFabric() {
   scene.add(fabric);
   pulseMeshes = [];
 }
-function addNode(position, color, radius, opacity = 1) {
+function addNode(position, color, radius, opacity = 1, interaction = null) {
   const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.65, roughness: 0.28, metalness: 0.15, transparent: opacity < 1, opacity });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 18, 14), material);
-  mesh.position.copy(position); mesh.position.y += 0.08; fabric.add(mesh);
+  mesh.position.copy(position); mesh.position.y += 0.08;
+  if (interaction) mesh.userData.gridNode = interaction;
+  fabric.add(mesh);
   const glow = new THREE.Mesh(new THREE.SphereGeometry(radius * 2.4, 16, 12), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false }));
   glow.position.copy(mesh.position); fabric.add(glow);
 }
-function addGrid(grid, crossings) {
+function addGrid(grid, crossings, paths) {
   const span = (grid - 1) * 1.22;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(span + 1.1, span + 1.1), new THREE.MeshStandardMaterial({ color: 0x111b30, roughness: 0.9, metalness: 0.05 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.12; fabric.add(floor);
   const gridHelper = new THREE.GridHelper(span + 1.1, grid - 1, 0x315178, 0x1d2c47);
   gridHelper.position.y = -0.105;
   gridHelper.material.transparent = true; gridHelper.material.opacity = 0.5; fabric.add(gridHelper);
+  const nodeFlows = new Map();
+  paths.forEach((path, index) => path.forEach(([x, y]) => {
+    const key = `${x},${y}`;
+    if (!nodeFlows.has(key)) nodeFlows.set(key, new Set());
+    nodeFlows.get(key).add(index);
+  }));
   for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) {
     const p = point([x, y], grid); const shared = showCrossings && crossings.has(`${x},${y}`);
-    addNode(p, shared ? 0xff526e : 0x526888, shared ? 0.105 : 0.045, shared ? 1 : 0.75);
+    const usedBy = [...(nodeFlows.get(`${x},${y}`) || [])];
+    addNode(p, shared ? 0xff526e : 0x526888, shared ? 0.105 : 0.06, shared ? 1 : 0.85,
+      { coordinate: [x, y], usedBy, uses: usedBy.length });
     if (shared) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 28), new THREE.MeshBasicMaterial({ color: 0xff526e, transparent: true, opacity: 0.9 }));
       ring.rotation.x = Math.PI / 2; ring.position.copy(p); ring.position.y = 0.17; fabric.add(ring);
@@ -82,10 +93,11 @@ function addRoutes(paths, grid, mode, animated = true) {
   paths.forEach((path, index) => {
     if (path.length < 2) return;
     const selected = selectedFlow && selectedFlow.mode === mode && selectedFlow.index === index;
-    const dimmed = selectedFlow && !selected;
+    const passesSelectedNode = selectedNode && path.some(([x, y]) => x === selectedNode.coordinate[0] && y === selectedNode.coordinate[1]);
+    const dimmed = (selectedFlow && !selected) || (selectedNode && !passesSelectedNode);
     const color = selected ? 0xffe08a : mode === 'baseline' ? 0x5d83bc : routePalette[index % routePalette.length];
     const alpha = dimmed ? 0.07 : selected ? 0.98 : mode === 'baseline' ? 0.34 : 0.78;
-    const y = mode === 'baseline' ? 0.18 : 0.28 + (index % 5) * 0.014;
+    const y = mode === 'baseline' ? 0.2 : 0.25 + (index % 3) * 0.004;
     const points = path.map((p) => { const v = point(p, grid); v.y = y; return v; });
     const curve = new THREE.CurvePath();
     for (let i = 0; i < points.length - 1; i++) curve.add(new THREE.LineCurve3(points[i], points[i + 1]));
@@ -134,7 +146,7 @@ function renderFabric(data) {
   const grid = data.grid;
   const display = activeView === 'both' ? data.aware : data[activeView];
   const crossings = new Set(display.metrics.crossing_nodes.map(([x, y]) => `${x},${y}`));
-  addGrid(grid, crossings);
+  addGrid(grid, crossings, display.paths);
   if (activeView === 'both') {
     addRoutes(data.baseline.paths, grid, 'baseline', false);
     addRoutes(data.aware.paths, grid, 'aware', true);
@@ -164,10 +176,16 @@ function renderMetrics(data) {
   }).join('');
 }
 function updateFlowInspector() {
-  if (!selectedFlow || !lastData) { $('flowInspector').textContent = 'Click a colored path to inspect its flow.'; return; }
+  if (selectedNode && lastData) {
+    const [x, y] = selectedNode.coordinate;
+    const flows = selectedNode.usedBy.map((index) => `#${index + 1}`).join(', ') || 'none';
+    $('flowInspector').innerHTML = `<b>Grid node (${x}, ${y})</b><br>Used by ${selectedNode.uses} flow${selectedNode.uses === 1 ? '' : 's'} · ${flows}`;
+    return;
+  }
+  if (!selectedFlow || !lastData) { $('flowInspector').textContent = 'Click a grid node or colored path to inspect it.'; return; }
   const paths = lastData[selectedFlow.mode]?.paths;
   const path = paths?.[selectedFlow.index];
-  if (!path) { selectedFlow = null; $('flowInspector').textContent = 'Click a colored path to inspect its flow.'; return; }
+  if (!path) { selectedFlow = null; $('flowInspector').textContent = 'Click a grid node or colored path to inspect it.'; return; }
   const source = path[0]; const destination = path[path.length - 1];
   $('flowInspector').innerHTML = `<b>Flow ${selectedFlow.index + 1} · ${selectedFlow.mode === 'baseline' ? 'XY baseline' : 'crossing-aware'}</b><br>Source (${source[0]}, ${source[1]}) → destination (${destination[0]}, ${destination[1]}) · ${path.length - 1} hops`;
 }
@@ -176,10 +194,18 @@ function selectRouteAt(event) {
   pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
   pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+  const nodeHit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.gridNode), false)[0];
+  if (nodeHit) {
+    selectedNode = nodeHit.object.userData.gridNode;
+    selectedFlow = null;
+    renderFabric(lastData);
+    return true;
+  }
   const routeMeshes = fabric.children.filter((object) => object.userData.flow);
   const hit = raycaster.intersectObjects(routeMeshes, false)[0];
   if (!hit) return false;
   selectedFlow = hit.object.userData.flow;
+  selectedNode = null;
   renderFabric(lastData);
   return true;
 }
@@ -353,7 +379,7 @@ async function recompute() {
 }
 document.querySelectorAll('.segmented button').forEach((button) => button.addEventListener('click', () => {
   document.querySelectorAll('.segmented button').forEach((b) => b.classList.remove('active'));
-  button.classList.add('active'); activeView = button.dataset.view; selectedFlow = null;
+  button.classList.add('active'); activeView = button.dataset.view; selectedFlow = null; selectedNode = null;
   if (lastData) renderFabric(lastData);
 }));
 document.querySelectorAll('.presets button').forEach((button) => button.addEventListener('click', () => {
@@ -361,13 +387,13 @@ document.querySelectorAll('.presets button').forEach((button) => button.addEvent
   if (button.dataset.heavy) { $('flows').value = 24; $('penalty').value = 4; }
   else if (button.dataset.pattern === 'ring') { $('flows').value = 20; $('penalty').value = 3; }
   else { $('flows').value = 14; $('penalty').value = 2; }
-  selectedFlow = null; updateReadouts(); recompute();
+  selectedFlow = null; selectedNode = null; updateReadouts(); recompute();
 }));
 for (const id of ['grid', 'flows', 'penalty']) $(id).addEventListener('input', updateReadouts);
 $('run').addEventListener('click', recompute);
-$('defaults').addEventListener('click', () => { $('grid').value = 8; $('flows').value = 14; $('penalty').value = 2; $('pattern').value = 'random'; selectedFlow = null; updateReadouts(); recompute(); });
+$('defaults').addEventListener('click', () => { $('grid').value = 8; $('flows').value = 14; $('penalty').value = 2; $('pattern').value = 'random'; selectedFlow = null; selectedNode = null; updateReadouts(); recompute(); });
 $('cameraBtn').addEventListener('click', () => { cameraGrid = null; if (lastData) renderFabric(lastData); });
-$('clearFlow').addEventListener('click', () => { selectedFlow = null; if (lastData) renderFabric(lastData); });
+$('clearFlow').addEventListener('click', () => { selectedFlow = null; selectedNode = null; if (lastData) renderFabric(lastData); });
 $('crossingToggle').addEventListener('change', () => { showCrossings = $('crossingToggle').checked; if (lastData) renderFabric(lastData); });
 renderer.domElement.addEventListener('click', selectRouteAt);
 renderer.domElement.addEventListener('pointermove', (event) => {
@@ -375,9 +401,19 @@ renderer.domElement.addEventListener('pointermove', (event) => {
   pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
   pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.flow), false)[0];
+  const nodeHit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.gridNode), false)[0];
   const tip = $('flowTip');
-  if (!hit || !lastData) { tip.style.display = 'none'; return; }
+  if (nodeHit) {
+    const node = nodeHit.object.userData.gridNode;
+    tip.innerHTML = `<b>Grid node (${node.coordinate[0]}, ${node.coordinate[1]})</b><br>Used by ${node.uses} flow${node.uses === 1 ? '' : 's'} · click to highlight`;
+    tip.style.display = 'block'; tip.style.bottom = 'auto';
+    tip.style.left = `${Math.max(12, Math.min(event.clientX - bounds.left + 12, bounds.width - 250))}px`;
+    tip.style.top = `${Math.max(50, event.clientY - bounds.top - 40)}px`;
+    renderer.domElement.style.cursor = 'pointer';
+    return;
+  }
+  const hit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.flow), false)[0];
+  if (!hit || !lastData) { tip.style.display = 'none'; renderer.domElement.style.cursor = 'grab'; return; }
   const { mode, index } = hit.object.userData.flow;
   const path = lastData[mode].paths[index];
   tip.innerHTML = `<b>Flow ${index + 1}</b> · ${mode === 'baseline' ? 'XY' : 'aware'}<br>(${path[0].join(', ')}) → (${path[path.length - 1].join(', ')}) · ${path.length - 1} hops`;
@@ -385,6 +421,7 @@ renderer.domElement.addEventListener('pointermove', (event) => {
   tip.style.bottom = 'auto';
   tip.style.left = `${Math.max(12, Math.min(event.clientX - bounds.left + 12, bounds.width - 250))}px`;
   tip.style.top = `${Math.max(50, event.clientY - bounds.top - 40)}px`;
+  renderer.domElement.style.cursor = 'pointer';
 });
 function resize() {
   const width = sceneHost.clientWidth; const height = sceneHost.clientHeight;

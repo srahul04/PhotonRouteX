@@ -124,11 +124,11 @@ These numbers were measured with grid `8`, flows `14`, seed `7`, and the current
 
 | Penalty | Aware hops | Shared nodes | Crossing events | Shared edges | Modeled loss | Aware paths different from previous row |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.5 | 88 | 36 | 51 | 22 | 9.410 | Baseline comparison |
-| 4.0 | 100 | 37 | 51 | 17 | 9.650 | 7 of 14 differ from 0.5 |
-| 10.0 | 100 | 37 | 51 | 17 | 9.650 | 0 of 14 differ from 4.0 |
+| 0.5 | 59 | 19 | 22 | 2 | 4.480 | Baseline comparison |
+| 4.0 | 61 | 16 | 22 | 5 | 4.520 | 3 of 14 differ from 0.5 |
+| 10.0 | 61 | 16 | 22 | 5 | 4.520 | 0 of 14 differ from 4.0 |
 
-The XY baseline at all three settings is 88 hops, 30 shared nodes, 52 crossing events, 29 shared edges, and 9.560 modeled loss units. The table is not a promise that crossing aware routing always lowers loss. In this sample it reduces shared edge use, but the higher hop count slightly raises modeled loss. That is a useful tradeoff result, not a failure.
+The XY baseline at all three settings is 59 hops, 20 shared nodes, 28 crossing events, 11 shared edges, and 5.380 modeled loss units. The table is not a promise that crossing aware routing always lowers loss. In this sample the higher penalty slightly reduces shared-node count but increases hops and shared-edge use. Modeled loss rises slightly. The penalty optimizes combined node and edge reuse cost, so individual metrics can move differently.
 
 ## 8. Beginner friendly Q and A
 

@@ -1,17 +1,33 @@
 """Deterministic collective-style traffic patterns on a square grid."""
 
-import random
+
+_UINT32 = 0xFFFFFFFF
+
+
+def _mulberry32(seed):
+    """Yield the same compact seeded values as the browser demo generator."""
+    state = seed & _UINT32
+    while True:
+        state = (state + 0x6D2B79F5) & _UINT32
+        value = state
+        value = ((value ^ (value >> 15)) * (value | 1)) & _UINT32
+        value ^= (value + (((value ^ (value >> 7)) * (value | 61)) & _UINT32)) & _UINT32
+        value &= _UINT32
+        yield ((value ^ (value >> 14)) & _UINT32) / 4294967296
 
 
 def random_pairs(grid_size, num_flows, seed=7):
     """Return reproducible, distinct source/destination pairs."""
     if grid_size < 2:
         raise ValueError("grid_size must be at least 2")
-    rng = random.Random(seed)
     cells = [(x, y) for y in range(grid_size) for x in range(grid_size)]
+    random_value = _mulberry32(seed)
     pairs = []
     for _ in range(num_flows):
-        src, dst = rng.sample(cells, 2)
+        src = cells[int(next(random_value) * len(cells))]
+        dst = cells[int(next(random_value) * len(cells))]
+        if dst == src:
+            dst = cells[(cells.index(dst) + 1) % len(cells)]
         pairs.append((src, dst))
     return pairs
 

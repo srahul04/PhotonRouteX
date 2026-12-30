@@ -46,15 +46,15 @@ The first image shows the main demo. The other views show how changing the traff
 
 ## Example results
 
-These Python results use the default 8 by 8 grid and 14 deterministic flows. The crossing-aware router is compared with the same XY baseline.
+These results use the default 8 by 8 grid and 14 seeded flows. The hosted and local demos use the same flow generator, so identical settings route the same pairs.
 
 | Router | Penalty | Hops | Shared edges | Modeled loss |
 | --- | ---: | ---: | ---: | ---: |
-| XY baseline | 0 | 88 | 29 | 9.560 |
-| Crossing-aware | 0.5 | 88 | 22 | 9.410 |
-| Crossing-aware | 10.0 | 100 | 17 | 9.650 |
+| XY baseline | 0 | 59 | 11 | 5.380 |
+| Crossing-aware | 0.5 | 59 | 2 | 4.480 |
+| Crossing-aware | 10.0 | 61 | 5 | 4.520 |
 
-The larger penalty uses fewer shared edges in this run, but takes more hops. Modeled loss does not always decrease because the model also charges for hops. Results depend on the traffic and penalty.
+In this run, the larger penalty takes more hops, reduces shared nodes, and increases shared edge use slightly. Modeled loss rises slightly too. The router minimizes a weighted reuse cost, so an individual metric can move in a different direction. Results depend on the traffic and penalty.
 
 ## Model note
 

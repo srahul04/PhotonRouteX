@@ -47,7 +47,7 @@ The visual model uses Three.js. The hosted site loads Three.js from jsDelivr, so
 4. Move **Congestion penalty** toward `0.5`, then toward `10.0`. The page recomputes paths and updates the counters and penalty chart.
 5. Click **Busy shuffle** to create a busier traffic sample. Click **Ring** to change the source and destination arrangement.
 6. Turn off **Show shared-node X markers and edge heat** to hide those overlays. Turn it on again to restore them.
-7. Click a colored path to inspect one flow. Click **Clear selected flow** to return to the full view.
+7. Hover over a grid node to see its coordinate and reuse count. Click a node to highlight the flows that pass through it. Click a colored path to inspect its source, destination, and hop count. Click **Clear selection** to return to the full view.
 8. Use **Reset** to return the controls to their starting values.
 
 ### What each control changes
@@ -108,8 +108,8 @@ A high penalty can reduce shared edges while increasing hops. Modeled loss may g
 
 You can say:
 
-> “This demo compares shortest routing with routing that accounts for shared resources. I will change the penalty and show how the routes trade extra hops for fewer shared edges. The numbers are simplified teaching metrics, not a silicon-photonics sign-off result.”
+> “This demo compares shortest routing with routing that accounts for shared resources. I will change the penalty and show how route length and resource reuse shift. The numbers are simplified teaching metrics, not a silicon-photonics sign-off result.”
 
-Use the results as evidence of the tradeoff. For the default Python experiment, penalty `0.5` gives 88 aware-router hops and 22 shared edges. Penalty `10.0` gives 100 hops and 17 shared edges. The route is longer, but fewer edges are shared in this deterministic sample.
+Use the results as evidence of the tradeoff. For the default Python experiment, penalty `0.5` gives 59 aware-router hops and 2 shared edges. Penalty `10.0` gives 61 hops and 5 shared edges. The route is longer and shared edge use rises in this deterministic sample, while shared nodes decrease. The penalty optimizes combined busy-node and busy-edge cost, not every metric independently.
 
 For a local Docker run, follow the two commands in [README.md](README.md). The container serves the demo at `http://127.0.0.1:8001`.

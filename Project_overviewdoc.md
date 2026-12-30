@@ -12,9 +12,9 @@ In this project, the red markers mean that multiple flows use the same grid node
 
 Compare a shortest Manhattan route with a route that accounts for previously used nodes and edges. Show the tradeoff through total hops, shared nodes, repeated node visits, repeated edge use, and a simplified modeled loss number. The goal is to make the routing choice visible and discussable in a live demo.
 
-The local 3D page calls the Python traffic generator, router, and metrics code through `web_demo.py`. GitHub Pages is static, so it uses the matching browser implementation with its own fixed-seed traffic generator. The exact traffic pairs can differ between those two environments.
+The local 3D page calls the Python traffic generator, router, and metrics code through `web_demo.py`. GitHub Pages is static, so it uses a matching browser implementation. Both use the same seeded flow generator, so the same settings produce the same source and destination pairs.
 
-The visual now supports clicking a route to inspect its source, destination, mode, and hop count. Red X overlays identify shared nodes and amber segments identify shared edges. A toggle hides or shows those markers. Shuffle, Ring, and Busy shuffle presets change the workload with one click. The penalty sweep reroutes the same flow pairs at six penalty values, and a chart point can set the live penalty slider.
+The visual supports hovering and clicking a grid node to see its coordinate, reuse count, and highlight the flows that pass through it. Clicking a route shows its source, destination, mode, and hop count. Red X overlays identify shared nodes and amber segments identify shared edges. A toggle hides or shows those markers. Shuffle, Ring, and Busy shuffle presets change the workload with one click. The penalty sweep reroutes the same flow pairs at six penalty values, and a chart point can set the live penalty slider.
 
 The Three.js routes are rendered as straight segments between consecutive coordinates in each returned path. They do not use curved smoothing at turns. Browser checks compare rendered input paths with hop totals, shared node coordinates, and shared edge counts before display.
 

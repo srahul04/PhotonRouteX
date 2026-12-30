@@ -13,7 +13,7 @@ These values make a demo reproducible. They are not physical constants. The web 
 ### `random_pairs(grid_size, num_flows, seed)`
 
 * Checks that the grid has at least two positions in each direction.
-* Creates a local `random.Random(seed)` generator. A local generator means this function is repeatable and does not disturb random numbers elsewhere in Python.
+* Uses the small Mulberry32 generator with the given seed. Python and browser versions share this formula, so the same settings create the same flow pairs in the CLI, local page, and GitHub Pages.
 * Builds every coordinate as an `(x, y)` pair, then chooses two different cells for each flow.
 * Returns a list shaped like `[((source_x, source_y), (dest_x, dest_y)), ...]`.
 
@@ -109,7 +109,7 @@ The script creates a Three.js `Scene`, `PerspectiveCamera`, `WebGLRenderer`, orb
 
 `renderFabric(data)` clears old geometry, picks the selected route data, draws the grid and paths, adjusts the camera, then updates the metric cards. `renderMetrics` shows five measures. Its delta badges compare the selected result with the XY baseline.
 
-`updateReadouts` copies slider values into the visible labels. `recompute` builds a URL query, asks `/api/simulate` for Python results, handles errors, then redraws the scene. If Python is not available, `localSimulation` uses the same routing cost and metric formulas inside the browser. The hosted page uses that fallback. Its deterministic browser traffic generator can produce different exact flow pairs from the Python CLI. The **Recompute routing** button calls this function. The route layer buttons redraw from the latest result without asking Python again.
+`updateReadouts` copies slider values into the visible labels. `recompute` builds a URL query, asks `/api/simulate` for Python results, handles errors, then redraws the scene. If Python is not available, `localSimulation` uses the same routing cost and metric formulas inside the browser. The hosted page uses that fallback. Its seeded flow generator matches Python, so the same settings create the same exact flow pairs. The **Recompute routing** button calls this function. The route layer buttons redraw from the latest result without asking Python again.
 
 ### Animation and resize
 
@@ -139,6 +139,6 @@ The `docs` folder holds the static copies used by GitHub Pages. It includes the 
 
 `selectRouteAt` uses a Three.js raycaster to see which route segment was clicked. It saves that route's mode and index and redraws it brighter. `updateFlowInspector` reads source, destination, and hop count from the saved route. The pointer hover handler shows the same essentials in a small scene tooltip. The clear button removes the selection.
 
-`renderPenaltySweep` routes the current traffic at penalty values 0, 2, 4, 6, 8, and 10. Local Python API replies include `flow_pairs`, so the chart reroutes exactly the same pairs as the scene. The static browser page uses its own fixed-seed traffic pairs for both chart and scene. Clicking an SVG chart point copies its penalty into the slider and recomputes.
+`renderPenaltySweep` routes the current traffic at penalty values 0, 2, 4, 6, 8, and 10. Local Python API replies include `flow_pairs`, so the chart reroutes exactly the same pairs as the scene. The static browser page and Python server use the same Mulberry32 seeded flow generator, so matching settings produce matching flow pairs. Clicking an SVG chart point copies its penalty into the slider and recomputes.
 
 The three preset buttons update the existing pattern, flow count, and penalty controls before recomputing. Shuffle restores the everyday default. Ring selects perimeter neighbor pairs. Busy shuffle increases the number of collective shuffle flows and sets a stronger congestion penalty.
