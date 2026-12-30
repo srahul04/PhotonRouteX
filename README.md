@@ -59,4 +59,12 @@ The larger penalty uses fewer shared edges in this run, but takes more hops. Mod
 
 Loss and energy constants are simplified simulation model assumptions. They are not measured physical values, textbook numbers, or EDA sign-off results. Shared grid nodes and edges are teaching counters, not exact optical waveguide crossings. Real silicon-photonics design also needs wavelength assignment, thermal tuning, design-rule checking, and timing closure.
 
-For setup details and the longer presentation walkthrough, see [Stepbystepdoc.md](Stepbystepdoc.md) and [Project_overviewdoc.md](Project_overviewdoc.md).
+For a guided explanation of every term, project file, control, and metric, read the [Project Walkthrough](Project_walkthrough.md). The [step by step setup guide](Stepbystepdoc.md) covers the Python command line demo.
+
+## Tools used
+
+- 🧑‍💻 **VS Code** for editing and presenting the project.
+- 🐍 **Python** for deterministic traffic, routing, metrics, and charts.
+- ✨ **JavaScript and Three.js** for the interactive 3D browser view.
+- 📦 **Docker** for running the local web demo in a container.
+- 🌐 **GitHub Pages** for opening the hosted demo in a browser.
