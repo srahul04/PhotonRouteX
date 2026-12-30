@@ -3,6 +3,8 @@
 
 Photon Route X is an interactive teaching project about routing many chip-to-chip data flows across a shared grid. It compares shortest XY paths with crossing-aware routes that can avoid busy nodes and edges, then shows the tradeoff through a 3D visualization, live metrics, and charts. The project connects to Chapter 7 by illustrating why data movement and interconnect sharing matter in domain-specific architectures and chiplet systems.
 
+**Presenter:** Rahul Sangaramahalingam  ·  **Student ID:** M153040106  ·  **Program:** M.S., CSE  ·  **University:** NSYSU, Taiwan
+
 ## Open the demo
 
 **GitHub Pages:** [Open Photon Route X](https://srahul04.github.io/PhotonRouteX/)
@@ -32,7 +34,7 @@ This illustrates a Chapter 7 domain-specific architecture point: moving data acr
 
 The first image shows the main demo. The other views show how changing the traffic pattern changes the routing picture and counters.
 
-![Full live demo view with controls, routes, and summary metrics](docs/images/01-live-demo-overview.jpg)
+![Full demo page with 3D routes, metrics, penalty sweep, and matching legend](docs/images/01-live-demo-overview.png)
 
 *Main view: grid routes, controls, and summary.*
 
