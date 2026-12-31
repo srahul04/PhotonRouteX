@@ -60,7 +60,25 @@ In this run, the larger penalty takes more hops, reduces shared nodes, and incre
 
 ## Model note
 
-Loss and energy constants are simplified simulation model assumptions. They are not measured physical values, textbook numbers, or EDA sign-off results. Shared grid nodes and edges are teaching counters, not exact optical waveguide crossings. Real silicon-photonics design also needs wavelength assignment, thermal tuning, design-rule checking, and timing closure.
+The model is named **PRX-Grid v1**. It is an abstract 8 by 8 communication graph with 64 routing nodes and 112 undirected neighbor links. It has no processor core and uses no foundry PDK. The default XY reference is 59 hops, 20 shared nodes, 28 crossing events, 11 shared edges, and 5.380 model units for 14 flows with seed 7.
+
+Loss weights `0.02` per hop and `0.15` per shared-node event are explicit teaching assumptions, not measured values, textbook numbers, or EDA sign-off data. Shared edges are reported separately. The project does not claim to represent a fabricated photonic core.
+
+## Repeatable benchmark
+
+Run:
+
+```powershell
+python benchmark.py
+```
+
+The benchmark compares XY with crossing-aware routing across two flow counts, five seeded shuffle workloads, a ring pattern, four penalty weights, and a reversed flow-order check. It writes `outputs/benchmark_results.csv` and `outputs/benchmark_report.pdf`. These are results from the named graph model, not foundry measurements.
+
+The short [benchmark PDF](outputs/benchmark_report.pdf) contains the exact default reference, formula, averaged penalty sweep, and flow-order comparison. The [raw benchmark CSV](outputs/benchmark_results.csv) contains all 72 measured rows.
+
+Across five seeded 14-flow shuffle runs, XY averages 7.044 model units and 17.2 shared edges. Crossing-aware at penalty `0.5` averages 6.774 units and 11.4 shared edges. At penalty `10`, it averages 7.568 units and 10.6 shared edges. At penalty `2`, reversing flow order changes average loss from 7.182 to 6.742 units. These are averages over this benchmark set, not physical predictions.
+
+**Contribution beyond the visualization:** a deterministic routing benchmark, explicit routing and metric formulas, a measured flow-order sensitivity check, and a report that exposes the tradeoffs. The 3D page presents those computations.
 
 For a guided explanation of every term, project file, control, and metric, read the [Project Walkthrough](Project_walkthrough.md). The [step by step setup guide](Stepbystepdoc.md) covers the Python command line demo.
 

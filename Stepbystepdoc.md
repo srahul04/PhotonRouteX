@@ -41,6 +41,8 @@ You can avoid activation and call the project interpreter directly:
 
 The project needs Python and `matplotlib`. The 3D page loads Three.js from jsDelivr, so the browser needs internet access for that library.
 
+The routing model is named **PRX-Grid v1**. It is an abstract 8 by 8 graph with no processor core and no foundry PDK. The loss weights are visible simulation assumptions, not fabrication values.
+
 ## 3. Run the Python comparison
 
 From the `photon_route_x` folder, run the requested baseline command:
@@ -50,6 +52,14 @@ python demo.py
 ```
 
 It prints a comparison table and writes `outputs/routing_compare.png` and `outputs/metrics_bars.png`.
+
+For the repeatable benchmark and concise report, run:
+
+```powershell
+python benchmark.py
+```
+
+It writes `outputs/benchmark_results.csv` and `outputs/benchmark_report.pdf`. The benchmark uses five shuffle seeds, two flow counts, a ring pattern, four penalty values, and a reversed flow-order check.
 
 Try the low penalty:
 

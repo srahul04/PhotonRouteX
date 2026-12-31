@@ -5,7 +5,7 @@ from pathlib import Path
 
 from charts import save_bars_chart, save_comparison_chart, save_penalty_sweep
 from config import (GRID_SIZE, LOSS_PER_CROSSING, LOSS_PER_HOP, NUM_FLOWS,
-                    OUTPUT_DIR, PENALTY_WEIGHT, SEED)
+                    MODEL_CLASS, MODEL_NAME, OUTPUT_DIR, PENALTY_WEIGHT, SEED)
 from metrics import compute_metrics
 from routers import route_all
 from traffic import make_flows
@@ -36,7 +36,7 @@ def main():
                                                        args.grid)
     aware = compute_metrics(aware_paths, aware_nodes, aware_edges)
 
-    print(f"Grid {args.grid}x{args.grid} | flows {args.flows} | penalty {args.penalty:g}")
+    print(f"Model {MODEL_NAME} ({MODEL_CLASS}) | graph {args.grid}x{args.grid} | flows {args.flows} | penalty {args.penalty:g}")
     print(f"Modeled loss assumptions: {LOSS_PER_HOP:g}/hop + {LOSS_PER_CROSSING:g}/crossing event")
     print("Algorithm            hops  X nodes  X events  X edges  loss units")
     print(_summary("XY baseline", xy))

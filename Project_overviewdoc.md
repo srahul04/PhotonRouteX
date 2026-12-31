@@ -14,6 +14,8 @@ Compare a shortest Manhattan route with a route that accounts for previously use
 
 The local 3D page calls the Python traffic generator, router, and metrics code through `web_demo.py`. GitHub Pages is static, so it uses a matching browser implementation. Both use the same seeded flow generator, so the same settings produce the same source and destination pairs.
 
+The model is named **PRX-Grid v1**. It is an abstract 8 by 8 communication graph with no processor core and no fabrication PDK. Beyond the visualization, `benchmark.py` runs seeded traffic cases, compares penalty settings, reverses flow order, verifies computed metrics, and produces a CSV plus a concise PDF report.
+
 The visual supports hovering and clicking a grid node to see its coordinate, reuse count, and highlight the flows that pass through it. Clicking a route shows its source, destination, mode, and hop count. Red X overlays identify shared nodes and amber segments identify shared edges. A toggle hides or shows those markers. Shuffle, Ring, and Busy shuffle presets change the workload with one click. The penalty sweep reroutes the same flow pairs at six penalty values, and a chart point can set the live penalty slider.
 
 The Three.js routes are rendered as straight segments between consecutive coordinates in each returned path. They do not use curved smoothing at turns. Browser checks compare rendered input paths with hop totals, shared node coordinates, and shared edge counts before display.
@@ -31,6 +33,8 @@ The Three.js routes are rendered as straight segments between consecutive coordi
 The main connection is the system level question: how should a group of flows share a limited interconnect? A peak bandwidth number describes an ideal link capability. It does not tell us whether many simultaneous flows compete for the same places or whether the entire collective finishes quickly.
 
 ## What the model measures
+
+The named model is **PRX-Grid v1**, an abstract 2D communication graph. Its default fabric has 64 nodes and 112 undirected neighbor links. It has no processor core and no fabrication PDK. It represents routes between endpoints, not a physical chip layout.
 
 * **Total hops:** number of grid steps across all flow paths.
 * **Shared nodes:** grid nodes visited by at least two flows. The Python metric is named `unique_crossing_nodes` for the presentation, but interpret it as shared grid nodes in this simplified model.

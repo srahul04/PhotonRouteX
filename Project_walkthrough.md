@@ -10,6 +10,8 @@ The **XY baseline** routes each flow horizontally, then vertically. It is simple
 
 This is connected to Chapter 7 because chiplet systems and collective operations such as AllReduce move a lot of data between compute units. Peak link bandwidth is only one part of performance. How flows share the interconnect also matters.
 
+The model is named **PRX-Grid v1**. It is an abstract 8 by 8 communication graph with 64 nodes and 112 undirected neighbor links. It has no processor core and no foundry PDK. The loss weights are teaching assumptions, not fabrication values.
+
 ### Terms used in the demo
 
 | Term | Meaning in this project |
@@ -88,6 +90,7 @@ A high penalty can reduce shared edges while increasing hops. Modeled loss may g
 | `metrics.py` | Counts hops, shared nodes, crossing events, shared edges, and modeled loss. |
 | `charts.py` | Writes the Python comparison charts into `outputs/`. |
 | `demo.py` | Runs the command-line Python experiment and prints its summary table. |
+| `benchmark.py` | Repeats the routing comparison across seeded workloads, penalty weights, and reversed flow order, then writes CSV and PDF results. |
 | `web_demo.py` | Serves the local browser demo and connects its controls to the Python router through a small JSON API. |
 | `index.html` | Defines the browser page, labels, controls, and layout. |
 | `app.js` | Draws and animates the 3D grid, handles browser interactions, and displays returned paths and metrics. |
@@ -115,3 +118,5 @@ You can say:
 Use the results as evidence of the tradeoff. For the default Python experiment, penalty `0.5` gives 59 aware-router hops and 2 shared edges. Penalty `10.0` gives 61 hops and 5 shared edges. The route is longer and shared edge use rises in this deterministic sample, while shared nodes decrease. The penalty optimizes combined busy-node and busy-edge cost, not every metric independently.
 
 For a local Docker run, follow the two commands in [README.md](README.md). The container serves the demo at `http://127.0.0.1:8001`.
+
+To reproduce the expanded benchmark and report, run `python benchmark.py`. It saves all 72 rows to `outputs/benchmark_results.csv` and a short summary to `outputs/benchmark_report.pdf`.

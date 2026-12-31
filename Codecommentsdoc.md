@@ -142,3 +142,9 @@ The `docs` folder holds the static copies used by GitHub Pages. It includes the 
 `renderPenaltySweep` routes the current traffic at penalty values 0, 2, 4, 6, 8, and 10. Local Python API replies include `flow_pairs`, so the chart reroutes exactly the same pairs as the scene. The static browser page and Python server use the same Mulberry32 seeded flow generator, so matching settings produce matching flow pairs. Clicking an SVG chart point copies its penalty into the slider and recomputes.
 
 The three preset buttons update the existing pattern, flow count, and penalty controls before recomputing. Shuffle restores the everyday default. Ring selects perimeter neighbor pairs. Busy shuffle increases the number of collective shuffle flows and sets a stronger congestion penalty.
+
+## `benchmark.py`: repeatable experiment and report
+
+`collect_results` measures the same XY baseline and four crossing-aware penalties for seeded shuffle cases and a ring pattern. It also repeats penalty 2 with the flow order reversed, which measures sensitivity to the sequential order used by `route_all`. `save_csv` writes every measured row. `save_pdf` builds a concise two-page summary with the exact default case, averaged results, and flow-order comparison. The benchmark uses the same `compute_metrics` function as the demo, so the report is generated from the route paths rather than hand-entered chart data.
+
+The benchmark model is called **PRX-Grid v1**. It has 64 abstract communication nodes and 112 undirected neighbor links at the default size. It does not contain a CPU core, a foundry PDK, physical waveguides, or sign-off rules.

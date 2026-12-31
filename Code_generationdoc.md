@@ -65,6 +65,12 @@ LOSS_PER_HOP = 0.02
 LOSS_PER_CROSSING = 0.15
 
 OUTPUT_DIR = "outputs"
+
+# Named teaching model. This is a graph abstraction, not a fabrication PDK.
+MODEL_NAME = "PRX-Grid v1"
+MODEL_CLASS = "Abstract 2D routing graph"
+MODEL_CORE = "No processor core is modeled; the 8x8 fabric represents communication resources only"
+FABRICATION_PDK = None
 ```
 
 ## `traffic.py`
@@ -72,18 +78,34 @@ OUTPUT_DIR = "outputs"
 ```python
 """Deterministic collective-style traffic patterns on a square grid."""
 
-import random
+
+_UINT32 = 0xFFFFFFFF
+
+
+def _mulberry32(seed):
+    """Yield the same compact seeded values as the browser demo generator."""
+    state = seed & _UINT32
+    while True:
+        state = (state + 0x6D2B79F5) & _UINT32
+        value = state
+        value = ((value ^ (value >> 15)) * (value | 1)) & _UINT32
+        value ^= (value + (((value ^ (value >> 7)) * (value | 61)) & _UINT32)) & _UINT32
+        value &= _UINT32
+        yield ((value ^ (value >> 14)) & _UINT32) / 4294967296
 
 
 def random_pairs(grid_size, num_flows, seed=7):
     """Return reproducible, distinct source/destination pairs."""
     if grid_size < 2:
         raise ValueError("grid_size must be at least 2")
-    rng = random.Random(seed)
     cells = [(x, y) for y in range(grid_size) for x in range(grid_size)]
+    random_value = _mulberry32(seed)
     pairs = []
     for _ in range(num_flows):
-        src, dst = rng.sample(cells, 2)
+        src = cells[int(next(random_value) * len(cells))]
+        dst = cells[int(next(random_value) * len(cells))]
+        if dst == src:
+            dst = cells[(cells.index(dst) + 1) % len(cells)]
         pairs.append((src, dst))
     return pairs
 
@@ -319,7 +341,7 @@ from pathlib import Path
 
 from charts import save_bars_chart, save_comparison_chart, save_penalty_sweep
 from config import (GRID_SIZE, LOSS_PER_CROSSING, LOSS_PER_HOP, NUM_FLOWS,
-                    OUTPUT_DIR, PENALTY_WEIGHT, SEED)
+                    MODEL_CLASS, MODEL_NAME, OUTPUT_DIR, PENALTY_WEIGHT, SEED)
 from metrics import compute_metrics
 from routers import route_all
 from traffic import make_flows
@@ -350,7 +372,7 @@ def main():
                                                        args.grid)
     aware = compute_metrics(aware_paths, aware_nodes, aware_edges)
 
-    print(f"Grid {args.grid}x{args.grid} | flows {args.flows} | penalty {args.penalty:g}")
+    print(f"Model {MODEL_NAME} ({MODEL_CLASS}) | graph {args.grid}x{args.grid} | flows {args.flows} | penalty {args.penalty:g}")
     print(f"Modeled loss assumptions: {LOSS_PER_HOP:g}/hop + {LOSS_PER_CROSSING:g}/crossing event")
     print("Algorithm            hops  X nodes  X events  X edges  loss units")
     print(_summary("XY baseline", xy))
@@ -385,7 +407,8 @@ from urllib.parse import parse_qs, urlparse
 import argparse
 import json
 
-from config import GRID_SIZE, LOSS_PER_CROSSING, LOSS_PER_HOP, NUM_FLOWS, PENALTY_WEIGHT, SEED
+from config import (GRID_SIZE, LOSS_PER_CROSSING, LOSS_PER_HOP, MODEL_CLASS,
+                    MODEL_CORE, MODEL_NAME, NUM_FLOWS, PENALTY_WEIGHT, SEED)
 from metrics import compute_metrics
 from routers import route_all
 from traffic import make_flows
@@ -427,6 +450,10 @@ class DemoHandler(SimpleHTTPRequestHandler):
             aware_paths, aware_nodes, aware_edges = route_all(flows, "aware", penalty, grid)
             payload = {
                 "grid": grid, "flows": count, "penalty": penalty, "pattern": pattern,
+                "model": {"name": MODEL_NAME, "class": MODEL_CLASS,
+                          "graph_nodes": grid * grid,
+                          "undirected_edges": 2 * grid * (grid - 1),
+                          "compute_core": MODEL_CORE, "fabrication_pdk": None},
                 "flow_pairs": flows,
                 "loss_assumptions": {"per_hop": LOSS_PER_HOP,
                                      "per_crossing": LOSS_PER_CROSSING},
@@ -471,7 +498,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 ```
 
 ## `index.html`
@@ -491,16 +517,16 @@ if __name__ == "__main__":
     .shell{position:relative;max-width:1600px;margin:auto;padding:26px 34px 22px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.brand{display:flex;align-items:center;gap:14px}.brandmark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(73,230,255,.38);border-radius:13px;color:var(--cyan);background:linear-gradient(135deg,rgba(73,230,255,.18),rgba(173,124,255,.12));box-shadow:0 0 30px rgba(73,230,255,.12);font-size:22px}.brand h1{font-size:15px;letter-spacing:.17em;text-transform:uppercase;margin:0;font-weight:750}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;margin-top:2px}.live{display:flex;align-items:center;gap:8px;color:#a6b7d5;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.dot{width:7px;height:7px;background:#60edbb;border-radius:50%;box-shadow:0 0 12px #60edbb}
     .heading{display:flex;align-items:end;justify-content:space-between;margin:0 0 18px}.heading h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.045em;line-height:1.08;margin:0;font-weight:650}.heading h2 em{font-style:normal;color:var(--cyan)}.heading p{margin:9px 0 0;color:#a4b1c8;font-size:13px}.assumption{font-size:10px;color:#9ca9bf;border:1px solid var(--line);background:rgba(13,19,32,.65);padding:8px 12px;border-radius:9px;letter-spacing:.035em}.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:stretch}.scene-card,.side-card,.metric-card{border:1px solid var(--line);background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88));box-shadow:0 18px 48px rgba(0,0,0,.22);backdrop-filter:blur(14px);border-radius:16px}.scene-card{min-height:560px;position:relative;overflow:hidden}.scene-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:16px;background:linear-gradient(125deg,rgba(73,230,255,.035),transparent 26%,transparent 72%,rgba(173,124,255,.04))}.canvas{position:absolute;inset:0}.scene-top{position:absolute;z-index:2;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:start;pointer-events:none}.scene-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a8b8d2}.scene-label strong{display:block;color:#ecf4ff;font-size:13px;letter-spacing:.06em;margin-top:4px}.view-chip{pointer-events:auto;border:1px solid rgba(166,187,224,.2);background:rgba(9,14,25,.7);color:#cad7ec;border-radius:8px;padding:8px 10px;font:inherit;font-size:11px;cursor:pointer}.scene-bottom{position:absolute;z-index:2;left:20px;right:20px;bottom:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.legend{display:flex;gap:15px;flex-wrap:wrap;color:#9eaac0;font-size:10px}.legend span{display:flex;gap:6px;align-items:center}.swatch{width:8px;height:8px;border-radius:50%;display:inline-block}.hint{font-size:10px;color:#71809b}
     .side-card{padding:18px 18px 16px;display:flex;flex-direction:column;gap:15px}.side-head{display:flex;align-items:center;justify-content:space-between}.side-head h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0}.reset{border:0;background:transparent;color:#8b9ab3;cursor:pointer;font-size:11px}.control{display:grid;gap:8px}.control-head{display:flex;justify-content:space-between;align-items:center;color:#aab7cb;font-size:11px}.control-head output{color:#f2f7ff;font-variant-numeric:tabular-nums}.range{width:100%;accent-color:var(--cyan);height:4px}.select{width:100%;color:#e8f0fc;background:#101a2b;border:1px solid rgba(151,177,221,.19);border-radius:8px;padding:10px 11px;font:inherit;font-size:12px}.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#0b1220;border:1px solid var(--line);padding:4px;border-radius:10px}.segmented button{border:0;border-radius:7px;background:transparent;color:#8593aa;padding:8px 3px;font:inherit;font-size:10px;cursor:pointer}.segmented button.active{color:#eff9ff;background:linear-gradient(120deg,rgba(73,230,255,.22),rgba(173,124,255,.2));box-shadow:inset 0 0 0 1px rgba(141,199,255,.22)}.run{border:0;border-radius:10px;padding:11px 12px;color:#07121b;font:700 12px inherit;cursor:pointer;background:linear-gradient(100deg,#52e7fd,#9ab8ff 58%,#bd8aff);box-shadow:0 7px 22px rgba(73,230,255,.16);transition:transform .15s,filter .15s}.run:hover{transform:translateY(-1px);filter:brightness(1.08)}.run:disabled{opacity:.55;cursor:wait}.model-note{border-top:1px solid var(--line);padding-top:12px;color:#8391a8;font-size:10px;line-height:1.6}.model-note b{color:#b4c2da;font-weight:600}.status{min-height:14px;color:#92a3bd;font-size:10px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:15px}.metric-card{padding:15px 16px 13px}.metric-top{display:flex;justify-content:space-between;align-items:center;color:#91a0b8;font-size:10px;letter-spacing:.09em;text-transform:uppercase}.metric-value{font-size:25px;font-weight:650;letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}.metric-sub{font-size:10px;color:#7888a2;margin-top:2px}.delta{font-size:10px;padding:3px 7px;border-radius:20px;background:rgba(74,230,255,.1);color:#83edff}.bottomline{display:flex;justify-content:space-between;color:#64748b;font-size:10px;margin:12px 2px 0}.error{color:#ff8192!important}
-    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
+    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card{margin-top:14px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.legend-card p{margin:5px 0 16px;color:#8594ac;font-size:11px}.legend-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.legend-item{display:flex;gap:11px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(8,14,25,.44);color:#dce7f8;font-size:11px}.legend-item small{display:block;margin-top:2px;color:#8493aa;font-size:10px}.legend-symbol{position:relative;flex:0 0 24px;height:18px;display:inline-flex;align-items:center;justify-content:center}.legend-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 12px currentColor}.legend-line{width:23px;height:4px;border-radius:3px;box-shadow:0 0 9px currentColor}.legend-x:before,.legend-x:after{content:"";position:absolute;width:18px;height:3px;border-radius:2px;background:#ff526e;box-shadow:0 0 8px #ff526e;transform:rotate(45deg)}.legend-x:after{transform:rotate(-45deg)}.legend-pulse{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#49e6ff,#9a7cff,#4ce1b6);box-shadow:0 0 0 4px rgba(154,124,255,.12),0 0 12px #9a7cff}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
     @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 285px}.scene-card{min-height:510px}.metrics{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.shell{padding:18px 14px}.heading{display:block}.assumption{display:inline-block;margin-top:13px}.layout{grid-template-columns:1fr}.scene-card{min-height:440px;order:0}.side-card{order:1}.metrics{grid-template-columns:repeat(2,1fr)}.bottomline{display:block;line-height:1.7}.hint{display:none}}
   </style>
 </head>
 <body>
   <main class="shell">
     <header class="topbar"><div class="brand"><div class="brandmark">⌁</div><div><h1>Photon Route X</h1><small>Collective Routing Lab · Chapter 07</small></div></div><div class="live"><i class="dot"></i> live simulation</div></header>
-    <section class="heading"><div><h2>Route the light.<br><em>Untangle the collective.</em></h2><p>Explore how shared paths reshape routing cost across a photonic fabric.</p></div><div class="assumption">ILLUSTRATIVE MODEL · NOT EDA SIGN-OFF</div></section>
+    <section class="heading"><div><h2>Route the light.<br><em>Untangle the collective.</em></h2><p>Explore how shared paths reshape routing cost across a photonic fabric.</p></div><div class="assumption">PRX-GRID V1 · NO FOUNDRY PDK</div></section>
     <section class="layout">
-      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div id="flowTip" class="flow-tip"></div><div class="scene-bottom"><div class="legend"><span><i class="swatch" style="background:#49e6ff"></i>source</span><span><i class="swatch" style="background:#ffae61"></i>destination</span><span><i class="swatch" style="background:#ff526e"></i>shared node</span><span><i class="swatch" style="background:#ffcf70"></i>shared edge heat</span><span><i class="swatch" style="background:#ad7cff"></i>active route</span></div><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A PATH TO INSPECT</div></div></div>
+      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div id="flowTip" class="flow-tip"></div><div class="scene-bottom"><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A NODE OR PATH</div></div></div>
       <aside class="side-card"><div class="side-head"><h3>Experiment controls</h3><button class="reset" id="defaults">Reset</button></div>
         <label class="control"><span class="control-head"><span>Fabric dimension</span><output id="gridOut">8 × 8</output></span><input class="range" id="grid" type="range" min="4" max="12" value="8"></label>
         <label class="control"><span class="control-head"><span>Collective flows</span><output id="flowsOut">14 flows</output></span><input class="range" id="flows" type="range" min="4" max="28" step="1" value="14"></label>
@@ -509,20 +535,30 @@ if __name__ == "__main__":
         <div class="control"><span class="control-head"><span>Quick traffic presets</span><output>click to run</output></span><div class="presets"><button type="button" data-pattern="random">Shuffle</button><button type="button" data-pattern="ring">Ring</button><button type="button" data-pattern="random" data-heavy="true">Busy shuffle</button></div></div>
         <div class="control"><span class="control-head"><span>Visual overlays</span></span><label class="toggle"><input id="crossingToggle" type="checkbox" checked><span>Show shared-node X markers and edge heat</span></label></div>
         <div class="control"><span class="control-head"><span>Route layer</span></span><div class="segmented"><button data-view="aware" class="active">Aware</button><button data-view="baseline">XY baseline</button><button data-view="both">Compare</button></div></div>
-        <div id="flowInspector" class="flow-inspector">Click a colored path to inspect its flow.</div><button type="button" id="clearFlow" class="flow-clear">Clear selected flow</button>
+        <div id="flowInspector" class="flow-inspector">Click a grid node or colored path to inspect it.</div><button type="button" id="clearFlow" class="flow-clear">Clear selection</button>
         <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready · Python simulation connected</div>
-        <div class="model-note"><b>Model assumptions.</b> Loss is simplified to <span id="lossNote">0.02</span> units per hop + <span id="crossNote">0.15</span> per shared-node event. These are demo constants, not measured silicon-photonics or textbook values.</div>
+        <div class="model-note"><b>Model: PRX-Grid v1.</b> Abstract 8×8 communication graph, 64 nodes and 112 undirected edges. No CPU/GPU core or foundry PDK is modeled.<br><b>Reference XY baseline:</b> 59 hops · 20 shared nodes · 28 events · 11 shared edges · 5.380 model units for 14 flows, seed 7.<br><b>Teaching formula:</b> <span id="lossNote">0.02</span> per hop + <span id="crossNote">0.15</span> per shared-node event. These are not physical optical loss values.</div>
       </aside>
     </section>
     <section id="metrics" class="metrics"></section>
     <section class="analysis-card"><div class="analysis-head"><div><h3>Penalty sweep</h3><p>Same traffic sample, rerouted at each penalty setting.</p></div><span class="chart-legend"><i></i> modeled loss</span></div><div id="sweepChart" class="sweep-chart" role="img" aria-label="Penalty sweep chart"></div></section>
-    <footer class="bottomline"><span>Deterministic traffic · sequential routing · shared-resource penalties</span><span>Drag the scene to inspect the fabric</span></footer>
+    <section class="legend-card" aria-labelledby="legendTitle"><h3 id="legendTitle">Legend · reading the fabric</h3><p>Each swatch below uses the same color and shape as the marker or route in the 3D view.</p><div class="legend-items">
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#49e6ff;background:#49e6ff"></b></i><span>Source node<small>Cyan endpoint where a flow starts</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#ffae61;background:#ffae61"></b></i><span>Destination node<small>Orange endpoint where a flow ends</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-x"></b></i><span>Shared node<small>Red X marks a grid node used by multiple flows</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="color:#ffcf70;background:#ffcf70"></b></i><span>Shared edge<small>Bold yellow line marks a link reused by flows</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="background:linear-gradient(90deg,#49e6ff,#9a7cff,#4ce1b6,#75a8ff)"></b></i><span>Crossing-aware route<small>Colored path chosen with the congestion penalty</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="color:#5d83bc;background:#5d83bc"></b></i><span>XY baseline route<small>Muted blue path using horizontal then vertical steps</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="color:#ffe08a;background:#ffe08a"></b></i><span>Selected route<small>Highlighted pale yellow when clicked</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#526888;background:#526888"></b></i><span>Grid node<small>Routing point in the fabric</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-pulse"></b></i><span>Flow pulse<small>Moving marker follows the active route direction</small></span></div>
+    </div></section>
+    <footer class="bottomline"><span>Deterministic traffic · sequential routing · shared-resource penalties</span><span>Rahul Sangaramahalingam · M153040106 · M.S., CSE · NSYSU, Taiwan</span></footer>
   </main>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
-
 ```
 
 ## `app.js`
@@ -561,6 +597,7 @@ let lastData = null;
 let loading = false;
 let showCrossings = true;
 let selectedFlow = null;
+let selectedNode = null;
 let cameraGrid = null;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -580,23 +617,33 @@ function clearFabric() {
   scene.add(fabric);
   pulseMeshes = [];
 }
-function addNode(position, color, radius, opacity = 1) {
+function addNode(position, color, radius, opacity = 1, interaction = null) {
   const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.65, roughness: 0.28, metalness: 0.15, transparent: opacity < 1, opacity });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 18, 14), material);
-  mesh.position.copy(position); mesh.position.y += 0.08; fabric.add(mesh);
+  mesh.position.copy(position); mesh.position.y += 0.08;
+  if (interaction) mesh.userData.gridNode = interaction;
+  fabric.add(mesh);
   const glow = new THREE.Mesh(new THREE.SphereGeometry(radius * 2.4, 16, 12), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false }));
   glow.position.copy(mesh.position); fabric.add(glow);
 }
-function addGrid(grid, crossings) {
+function addGrid(grid, crossings, paths) {
   const span = (grid - 1) * 1.22;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(span + 1.1, span + 1.1), new THREE.MeshStandardMaterial({ color: 0x111b30, roughness: 0.9, metalness: 0.05 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.12; fabric.add(floor);
   const gridHelper = new THREE.GridHelper(span + 1.1, grid - 1, 0x315178, 0x1d2c47);
   gridHelper.position.y = -0.105;
   gridHelper.material.transparent = true; gridHelper.material.opacity = 0.5; fabric.add(gridHelper);
+  const nodeFlows = new Map();
+  paths.forEach((path, index) => path.forEach(([x, y]) => {
+    const key = `${x},${y}`;
+    if (!nodeFlows.has(key)) nodeFlows.set(key, new Set());
+    nodeFlows.get(key).add(index);
+  }));
   for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) {
     const p = point([x, y], grid); const shared = showCrossings && crossings.has(`${x},${y}`);
-    addNode(p, shared ? 0xff526e : 0x526888, shared ? 0.105 : 0.045, shared ? 1 : 0.75);
+    const usedBy = [...(nodeFlows.get(`${x},${y}`) || [])];
+    addNode(p, shared ? 0xff526e : 0x526888, shared ? 0.105 : 0.06, shared ? 1 : 0.85,
+      { coordinate: [x, y], usedBy, uses: usedBy.length });
     if (shared) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 8, 28), new THREE.MeshBasicMaterial({ color: 0xff526e, transparent: true, opacity: 0.9 }));
       ring.rotation.x = Math.PI / 2; ring.position.copy(p); ring.position.y = 0.17; fabric.add(ring);
@@ -612,10 +659,11 @@ function addRoutes(paths, grid, mode, animated = true) {
   paths.forEach((path, index) => {
     if (path.length < 2) return;
     const selected = selectedFlow && selectedFlow.mode === mode && selectedFlow.index === index;
-    const dimmed = selectedFlow && !selected;
+    const passesSelectedNode = selectedNode && path.some(([x, y]) => x === selectedNode.coordinate[0] && y === selectedNode.coordinate[1]);
+    const dimmed = (selectedFlow && !selected) || (selectedNode && !passesSelectedNode);
     const color = selected ? 0xffe08a : mode === 'baseline' ? 0x5d83bc : routePalette[index % routePalette.length];
     const alpha = dimmed ? 0.07 : selected ? 0.98 : mode === 'baseline' ? 0.34 : 0.78;
-    const y = mode === 'baseline' ? 0.18 : 0.28 + (index % 5) * 0.014;
+    const y = mode === 'baseline' ? 0.2 : 0.25 + (index % 3) * 0.004;
     const points = path.map((p) => { const v = point(p, grid); v.y = y; return v; });
     const curve = new THREE.CurvePath();
     for (let i = 0; i < points.length - 1; i++) curve.add(new THREE.LineCurve3(points[i], points[i + 1]));
@@ -664,7 +712,7 @@ function renderFabric(data) {
   const grid = data.grid;
   const display = activeView === 'both' ? data.aware : data[activeView];
   const crossings = new Set(display.metrics.crossing_nodes.map(([x, y]) => `${x},${y}`));
-  addGrid(grid, crossings);
+  addGrid(grid, crossings, display.paths);
   if (activeView === 'both') {
     addRoutes(data.baseline.paths, grid, 'baseline', false);
     addRoutes(data.aware.paths, grid, 'aware', true);
@@ -694,10 +742,16 @@ function renderMetrics(data) {
   }).join('');
 }
 function updateFlowInspector() {
-  if (!selectedFlow || !lastData) { $('flowInspector').textContent = 'Click a colored path to inspect its flow.'; return; }
+  if (selectedNode && lastData) {
+    const [x, y] = selectedNode.coordinate;
+    const flows = selectedNode.usedBy.map((index) => `#${index + 1}`).join(', ') || 'none';
+    $('flowInspector').innerHTML = `<b>Grid node (${x}, ${y})</b><br>Used by ${selectedNode.uses} flow${selectedNode.uses === 1 ? '' : 's'} · ${flows}`;
+    return;
+  }
+  if (!selectedFlow || !lastData) { $('flowInspector').textContent = 'Click a grid node or colored path to inspect it.'; return; }
   const paths = lastData[selectedFlow.mode]?.paths;
   const path = paths?.[selectedFlow.index];
-  if (!path) { selectedFlow = null; $('flowInspector').textContent = 'Click a colored path to inspect its flow.'; return; }
+  if (!path) { selectedFlow = null; $('flowInspector').textContent = 'Click a grid node or colored path to inspect it.'; return; }
   const source = path[0]; const destination = path[path.length - 1];
   $('flowInspector').innerHTML = `<b>Flow ${selectedFlow.index + 1} · ${selectedFlow.mode === 'baseline' ? 'XY baseline' : 'crossing-aware'}</b><br>Source (${source[0]}, ${source[1]}) → destination (${destination[0]}, ${destination[1]}) · ${path.length - 1} hops`;
 }
@@ -706,10 +760,18 @@ function selectRouteAt(event) {
   pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
   pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+  const nodeHit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.gridNode), false)[0];
+  if (nodeHit) {
+    selectedNode = nodeHit.object.userData.gridNode;
+    selectedFlow = null;
+    renderFabric(lastData);
+    return true;
+  }
   const routeMeshes = fabric.children.filter((object) => object.userData.flow);
   const hit = raycaster.intersectObjects(routeMeshes, false)[0];
   if (!hit) return false;
   selectedFlow = hit.object.userData.flow;
+  selectedNode = null;
   renderFabric(lastData);
   return true;
 }
@@ -883,7 +945,7 @@ async function recompute() {
 }
 document.querySelectorAll('.segmented button').forEach((button) => button.addEventListener('click', () => {
   document.querySelectorAll('.segmented button').forEach((b) => b.classList.remove('active'));
-  button.classList.add('active'); activeView = button.dataset.view; selectedFlow = null;
+  button.classList.add('active'); activeView = button.dataset.view; selectedFlow = null; selectedNode = null;
   if (lastData) renderFabric(lastData);
 }));
 document.querySelectorAll('.presets button').forEach((button) => button.addEventListener('click', () => {
@@ -891,13 +953,13 @@ document.querySelectorAll('.presets button').forEach((button) => button.addEvent
   if (button.dataset.heavy) { $('flows').value = 24; $('penalty').value = 4; }
   else if (button.dataset.pattern === 'ring') { $('flows').value = 20; $('penalty').value = 3; }
   else { $('flows').value = 14; $('penalty').value = 2; }
-  selectedFlow = null; updateReadouts(); recompute();
+  selectedFlow = null; selectedNode = null; updateReadouts(); recompute();
 }));
 for (const id of ['grid', 'flows', 'penalty']) $(id).addEventListener('input', updateReadouts);
 $('run').addEventListener('click', recompute);
-$('defaults').addEventListener('click', () => { $('grid').value = 8; $('flows').value = 14; $('penalty').value = 2; $('pattern').value = 'random'; selectedFlow = null; updateReadouts(); recompute(); });
+$('defaults').addEventListener('click', () => { $('grid').value = 8; $('flows').value = 14; $('penalty').value = 2; $('pattern').value = 'random'; selectedFlow = null; selectedNode = null; updateReadouts(); recompute(); });
 $('cameraBtn').addEventListener('click', () => { cameraGrid = null; if (lastData) renderFabric(lastData); });
-$('clearFlow').addEventListener('click', () => { selectedFlow = null; if (lastData) renderFabric(lastData); });
+$('clearFlow').addEventListener('click', () => { selectedFlow = null; selectedNode = null; if (lastData) renderFabric(lastData); });
 $('crossingToggle').addEventListener('change', () => { showCrossings = $('crossingToggle').checked; if (lastData) renderFabric(lastData); });
 renderer.domElement.addEventListener('click', selectRouteAt);
 renderer.domElement.addEventListener('pointermove', (event) => {
@@ -905,9 +967,19 @@ renderer.domElement.addEventListener('pointermove', (event) => {
   pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
   pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.flow), false)[0];
+  const nodeHit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.gridNode), false)[0];
   const tip = $('flowTip');
-  if (!hit || !lastData) { tip.style.display = 'none'; return; }
+  if (nodeHit) {
+    const node = nodeHit.object.userData.gridNode;
+    tip.innerHTML = `<b>Grid node (${node.coordinate[0]}, ${node.coordinate[1]})</b><br>Used by ${node.uses} flow${node.uses === 1 ? '' : 's'} · click to highlight`;
+    tip.style.display = 'block'; tip.style.bottom = 'auto';
+    tip.style.left = `${Math.max(12, Math.min(event.clientX - bounds.left + 12, bounds.width - 250))}px`;
+    tip.style.top = `${Math.max(50, event.clientY - bounds.top - 40)}px`;
+    renderer.domElement.style.cursor = 'pointer';
+    return;
+  }
+  const hit = raycaster.intersectObjects(fabric.children.filter((object) => object.userData.flow), false)[0];
+  if (!hit || !lastData) { tip.style.display = 'none'; renderer.domElement.style.cursor = 'grab'; return; }
   const { mode, index } = hit.object.userData.flow;
   const path = lastData[mode].paths[index];
   tip.innerHTML = `<b>Flow ${index + 1}</b> · ${mode === 'baseline' ? 'XY' : 'aware'}<br>(${path[0].join(', ')}) → (${path[path.length - 1].join(', ')}) · ${path.length - 1} hops`;
@@ -915,6 +987,7 @@ renderer.domElement.addEventListener('pointermove', (event) => {
   tip.style.bottom = 'auto';
   tip.style.left = `${Math.max(12, Math.min(event.clientX - bounds.left + 12, bounds.width - 250))}px`;
   tip.style.top = `${Math.max(50, event.clientY - bounds.top - 40)}px`;
+  renderer.domElement.style.cursor = 'pointer';
 });
 function resize() {
   const width = sceneHost.clientWidth; const height = sceneHost.clientHeight;
@@ -929,7 +1002,6 @@ function animate() {
   controls.update(); renderer.render(scene, camera);
 }
 updateReadouts(); animate(); recompute();
-
 ```
 
 ## `docs/index.html`
@@ -949,16 +1021,16 @@ updateReadouts(); animate(); recompute();
     .shell{position:relative;max-width:1600px;margin:auto;padding:26px 34px 22px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.brand{display:flex;align-items:center;gap:14px}.brandmark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(73,230,255,.38);border-radius:13px;color:var(--cyan);background:linear-gradient(135deg,rgba(73,230,255,.18),rgba(173,124,255,.12));box-shadow:0 0 30px rgba(73,230,255,.12);font-size:22px}.brand h1{font-size:15px;letter-spacing:.17em;text-transform:uppercase;margin:0;font-weight:750}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;margin-top:2px}.live{display:flex;align-items:center;gap:8px;color:#a6b7d5;font-size:11px;letter-spacing:.14em;text-transform:uppercase}.dot{width:7px;height:7px;background:#60edbb;border-radius:50%;box-shadow:0 0 12px #60edbb}
     .heading{display:flex;align-items:end;justify-content:space-between;margin:0 0 18px}.heading h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.045em;line-height:1.08;margin:0;font-weight:650}.heading h2 em{font-style:normal;color:var(--cyan)}.heading p{margin:9px 0 0;color:#a4b1c8;font-size:13px}.assumption{font-size:10px;color:#9ca9bf;border:1px solid var(--line);background:rgba(13,19,32,.65);padding:8px 12px;border-radius:9px;letter-spacing:.035em}.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:stretch}.scene-card,.side-card,.metric-card{border:1px solid var(--line);background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88));box-shadow:0 18px 48px rgba(0,0,0,.22);backdrop-filter:blur(14px);border-radius:16px}.scene-card{min-height:560px;position:relative;overflow:hidden}.scene-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:16px;background:linear-gradient(125deg,rgba(73,230,255,.035),transparent 26%,transparent 72%,rgba(173,124,255,.04))}.canvas{position:absolute;inset:0}.scene-top{position:absolute;z-index:2;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:start;pointer-events:none}.scene-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a8b8d2}.scene-label strong{display:block;color:#ecf4ff;font-size:13px;letter-spacing:.06em;margin-top:4px}.view-chip{pointer-events:auto;border:1px solid rgba(166,187,224,.2);background:rgba(9,14,25,.7);color:#cad7ec;border-radius:8px;padding:8px 10px;font:inherit;font-size:11px;cursor:pointer}.scene-bottom{position:absolute;z-index:2;left:20px;right:20px;bottom:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.legend{display:flex;gap:15px;flex-wrap:wrap;color:#9eaac0;font-size:10px}.legend span{display:flex;gap:6px;align-items:center}.swatch{width:8px;height:8px;border-radius:50%;display:inline-block}.hint{font-size:10px;color:#71809b}
     .side-card{padding:18px 18px 16px;display:flex;flex-direction:column;gap:15px}.side-head{display:flex;align-items:center;justify-content:space-between}.side-head h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0}.reset{border:0;background:transparent;color:#8b9ab3;cursor:pointer;font-size:11px}.control{display:grid;gap:8px}.control-head{display:flex;justify-content:space-between;align-items:center;color:#aab7cb;font-size:11px}.control-head output{color:#f2f7ff;font-variant-numeric:tabular-nums}.range{width:100%;accent-color:var(--cyan);height:4px}.select{width:100%;color:#e8f0fc;background:#101a2b;border:1px solid rgba(151,177,221,.19);border-radius:8px;padding:10px 11px;font:inherit;font-size:12px}.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#0b1220;border:1px solid var(--line);padding:4px;border-radius:10px}.segmented button{border:0;border-radius:7px;background:transparent;color:#8593aa;padding:8px 3px;font:inherit;font-size:10px;cursor:pointer}.segmented button.active{color:#eff9ff;background:linear-gradient(120deg,rgba(73,230,255,.22),rgba(173,124,255,.2));box-shadow:inset 0 0 0 1px rgba(141,199,255,.22)}.run{border:0;border-radius:10px;padding:11px 12px;color:#07121b;font:700 12px inherit;cursor:pointer;background:linear-gradient(100deg,#52e7fd,#9ab8ff 58%,#bd8aff);box-shadow:0 7px 22px rgba(73,230,255,.16);transition:transform .15s,filter .15s}.run:hover{transform:translateY(-1px);filter:brightness(1.08)}.run:disabled{opacity:.55;cursor:wait}.model-note{border-top:1px solid var(--line);padding-top:12px;color:#8391a8;font-size:10px;line-height:1.6}.model-note b{color:#b4c2da;font-weight:600}.status{min-height:14px;color:#92a3bd;font-size:10px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:15px}.metric-card{padding:15px 16px 13px}.metric-top{display:flex;justify-content:space-between;align-items:center;color:#91a0b8;font-size:10px;letter-spacing:.09em;text-transform:uppercase}.metric-value{font-size:25px;font-weight:650;letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}.metric-sub{font-size:10px;color:#7888a2;margin-top:2px}.delta{font-size:10px;padding:3px 7px;border-radius:20px;background:rgba(74,230,255,.1);color:#83edff}.bottomline{display:flex;justify-content:space-between;color:#64748b;font-size:10px;margin:12px 2px 0}.error{color:#ff8192!important}
-    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
+    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card{margin-top:14px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.legend-card p{margin:5px 0 16px;color:#8594ac;font-size:11px}.legend-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.legend-item{display:flex;gap:11px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(8,14,25,.44);color:#dce7f8;font-size:11px}.legend-item small{display:block;margin-top:2px;color:#8493aa;font-size:10px}.legend-symbol{position:relative;flex:0 0 24px;height:18px;display:inline-flex;align-items:center;justify-content:center}.legend-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 12px currentColor}.legend-line{width:23px;height:4px;border-radius:3px;box-shadow:0 0 9px currentColor}.legend-x:before,.legend-x:after{content:"";position:absolute;width:18px;height:3px;border-radius:2px;background:#ff526e;box-shadow:0 0 8px #ff526e;transform:rotate(45deg)}.legend-x:after{transform:rotate(-45deg)}.legend-pulse{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#49e6ff,#9a7cff,#4ce1b6);box-shadow:0 0 0 4px rgba(154,124,255,.12),0 0 12px #9a7cff}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
     @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 285px}.scene-card{min-height:510px}.metrics{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.shell{padding:18px 14px}.heading{display:block}.assumption{display:inline-block;margin-top:13px}.layout{grid-template-columns:1fr}.scene-card{min-height:440px;order:0}.side-card{order:1}.metrics{grid-template-columns:repeat(2,1fr)}.bottomline{display:block;line-height:1.7}.hint{display:none}}
   </style>
 </head>
 <body>
   <main class="shell">
     <header class="topbar"><div class="brand"><div class="brandmark">⌁</div><div><h1>Photon Route X</h1><small>Collective Routing Lab · Chapter 07</small></div></div><div class="live"><i class="dot"></i> live simulation</div></header>
-    <section class="heading"><div><h2>Route the light.<br><em>Untangle the collective.</em></h2><p>Explore how shared paths reshape routing cost across a photonic fabric.</p></div><div class="assumption">ILLUSTRATIVE MODEL · NOT EDA SIGN-OFF</div></section>
+    <section class="heading"><div><h2>Route the light.<br><em>Untangle the collective.</em></h2><p>Explore how shared paths reshape routing cost across a photonic fabric.</p></div><div class="assumption">PRX-GRID V1 · NO FOUNDRY PDK</div></section>
     <section class="layout">
-      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div id="flowTip" class="flow-tip"></div><div class="scene-bottom"><div class="legend"><span><i class="swatch" style="background:#49e6ff"></i>source</span><span><i class="swatch" style="background:#ffae61"></i>destination</span><span><i class="swatch" style="background:#ff526e"></i>shared node</span><span><i class="swatch" style="background:#ffcf70"></i>shared edge heat</span><span><i class="swatch" style="background:#ad7cff"></i>active route</span></div><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A PATH TO INSPECT</div></div></div>
+      <div class="scene-card"><div id="scene" class="canvas" aria-label="Interactive three dimensional routing simulation"></div><div class="scene-top"><div class="scene-label">3D fabric view<strong id="sceneTitle">Crossing-aware routes</strong></div><button id="cameraBtn" class="view-chip">Reset camera</button></div><div id="flowTip" class="flow-tip"></div><div class="scene-bottom"><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A NODE OR PATH</div></div></div>
       <aside class="side-card"><div class="side-head"><h3>Experiment controls</h3><button class="reset" id="defaults">Reset</button></div>
         <label class="control"><span class="control-head"><span>Fabric dimension</span><output id="gridOut">8 × 8</output></span><input class="range" id="grid" type="range" min="4" max="12" value="8"></label>
         <label class="control"><span class="control-head"><span>Collective flows</span><output id="flowsOut">14 flows</output></span><input class="range" id="flows" type="range" min="4" max="28" step="1" value="14"></label>
@@ -967,20 +1039,30 @@ updateReadouts(); animate(); recompute();
         <div class="control"><span class="control-head"><span>Quick traffic presets</span><output>click to run</output></span><div class="presets"><button type="button" data-pattern="random">Shuffle</button><button type="button" data-pattern="ring">Ring</button><button type="button" data-pattern="random" data-heavy="true">Busy shuffle</button></div></div>
         <div class="control"><span class="control-head"><span>Visual overlays</span></span><label class="toggle"><input id="crossingToggle" type="checkbox" checked><span>Show shared-node X markers and edge heat</span></label></div>
         <div class="control"><span class="control-head"><span>Route layer</span></span><div class="segmented"><button data-view="aware" class="active">Aware</button><button data-view="baseline">XY baseline</button><button data-view="both">Compare</button></div></div>
-        <div id="flowInspector" class="flow-inspector">Click a colored path to inspect its flow.</div><button type="button" id="clearFlow" class="flow-clear">Clear selected flow</button>
+        <div id="flowInspector" class="flow-inspector">Click a grid node or colored path to inspect it.</div><button type="button" id="clearFlow" class="flow-clear">Clear selection</button>
         <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready · Python simulation connected</div>
-        <div class="model-note"><b>Model assumptions.</b> Loss is simplified to <span id="lossNote">0.02</span> units per hop + <span id="crossNote">0.15</span> per shared-node event. These are demo constants, not measured silicon-photonics or textbook values.</div>
+        <div class="model-note"><b>Model: PRX-Grid v1.</b> Abstract 8×8 communication graph, 64 nodes and 112 undirected edges. No CPU/GPU core or foundry PDK is modeled.<br><b>Reference XY baseline:</b> 59 hops · 20 shared nodes · 28 events · 11 shared edges · 5.380 model units for 14 flows, seed 7.<br><b>Teaching formula:</b> <span id="lossNote">0.02</span> per hop + <span id="crossNote">0.15</span> per shared-node event. These are not physical optical loss values.</div>
       </aside>
     </section>
     <section id="metrics" class="metrics"></section>
     <section class="analysis-card"><div class="analysis-head"><div><h3>Penalty sweep</h3><p>Same traffic sample, rerouted at each penalty setting.</p></div><span class="chart-legend"><i></i> modeled loss</span></div><div id="sweepChart" class="sweep-chart" role="img" aria-label="Penalty sweep chart"></div></section>
-    <footer class="bottomline"><span>Deterministic traffic · sequential routing · shared-resource penalties</span><span>Drag the scene to inspect the fabric</span></footer>
+    <section class="legend-card" aria-labelledby="legendTitle"><h3 id="legendTitle">Legend · reading the fabric</h3><p>Each swatch below uses the same color and shape as the marker or route in the 3D view.</p><div class="legend-items">
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#49e6ff;background:#49e6ff"></b></i><span>Source node<small>Cyan endpoint where a flow starts</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#ffae61;background:#ffae61"></b></i><span>Destination node<small>Orange endpoint where a flow ends</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-x"></b></i><span>Shared node<small>Red X marks a grid node used by multiple flows</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="color:#ffcf70;background:#ffcf70"></b></i><span>Shared edge<small>Bold yellow line marks a link reused by flows</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="background:linear-gradient(90deg,#49e6ff,#9a7cff,#4ce1b6,#75a8ff)"></b></i><span>Crossing-aware route<small>Colored path chosen with the congestion penalty</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="color:#5d83bc;background:#5d83bc"></b></i><span>XY baseline route<small>Muted blue path using horizontal then vertical steps</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-line" style="color:#ffe08a;background:#ffe08a"></b></i><span>Selected route<small>Highlighted pale yellow when clicked</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#526888;background:#526888"></b></i><span>Grid node<small>Routing point in the fabric</small></span></div>
+      <div class="legend-item"><i class="legend-symbol"><b class="legend-pulse"></b></i><span>Flow pulse<small>Moving marker follows the active route direction</small></span></div>
+    </div></section>
+    <footer class="bottomline"><span>Deterministic traffic · sequential routing · shared-resource penalties</span><span>Rahul Sangaramahalingam · M153040106 · M.S., CSE · NSYSU, Taiwan</span></footer>
   </main>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
-
 ```
 
 ## `.github/workflows/pages.yml`
@@ -1020,4 +1102,207 @@ jobs:
       - name: Deploy static site
         id: deployment
         uses: actions/deploy-pages@v4
+```
+
+
+## `benchmark.py`
+
+```python
+"""Repeatable routing benchmark and short PDF summary for PRX-Grid v1."""
+
+import argparse
+import csv
+from collections import Counter
+from pathlib import Path
+from statistics import mean
+
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_pdf import PdfPages
+
+from config import (GRID_SIZE, LOSS_PER_CROSSING, LOSS_PER_HOP, MODEL_CLASS,
+                    MODEL_CORE, MODEL_NAME, OUTPUT_DIR, SEED)
+from metrics import compute_metrics
+from routers import route_all
+from traffic import make_flows
+
+SEEDS = (7, 11, 23, 42, 101)
+FLOW_COUNTS = (14, 24)
+PENALTIES = (0.5, 2.0, 4.0, 10.0)
+FIELDS = ("pattern", "seed", "grid", "flows", "algorithm", "penalty", "order",
+          "hops", "shared_nodes", "crossing_events", "shared_edges", "modeled_loss")
+
+
+def _measure(flows, mode, penalty, grid, order):
+    ordered = flows if order == "forward" else list(reversed(flows))
+    paths, nodes, edges = route_all(ordered, mode, penalty, grid)
+    if any(path[0] != source or path[-1] != destination
+           for path, (source, destination) in zip(paths, ordered)):
+        raise ValueError("benchmark route endpoints do not match their flow")
+    result = compute_metrics(paths, nodes, edges)
+    _verify_paths(paths, result, grid)
+    return {
+        "hops": result["total_hops"],
+        "shared_nodes": result["unique_crossing_nodes"],
+        "crossing_events": result["crossing_events"],
+        "shared_edges": result["edge_crossings"],
+        "modeled_loss": result["modeled_loss"],
+    }
+
+
+def _verify_paths(paths, reported, grid):
+    """Independently recount the route geometry and shared-resource metrics."""
+    node_use, edge_use = Counter(), Counter()
+    hops = 0
+    for path in paths:
+        for (x, y), (nx, ny) in zip(path, path[1:]):
+            if not (0 <= x < grid and 0 <= y < grid and 0 <= nx < grid and 0 <= ny < grid):
+                raise ValueError("benchmark route leaves the grid")
+            if abs(x - nx) + abs(y - ny) != 1:
+                raise ValueError("benchmark route contains a non-neighbor step")
+            hops += 1
+        node_use.update(path)
+        edge_use.update(tuple(sorted((a, b))) for a, b in zip(path, path[1:]))
+    shared = {node: count for node, count in node_use.items() if count > 1}
+    events = sum(count - 1 for count in shared.values())
+    edge_events = sum(count - 1 for count in edge_use.values() if count > 1)
+    expected_loss = hops * LOSS_PER_HOP + events * LOSS_PER_CROSSING
+    checks = (("hops", reported["total_hops"], hops),
+              ("shared nodes", reported["unique_crossing_nodes"], len(shared)),
+              ("crossing events", reported["crossing_events"], events),
+              ("shared edges", reported["edge_crossings"], edge_events),
+              ("modeled loss", reported["modeled_loss"], expected_loss))
+    for label, actual, expected in checks:
+        if actual != expected:
+            raise ValueError(f"benchmark {label} mismatch: reported {actual}, recounted {expected}")
+
+
+def collect_results(grid=GRID_SIZE):
+    """Measure XY and aware routing over seeded shuffle and ring workloads."""
+    rows = []
+    workloads = [("shuffle", seed, count) for seed in SEEDS for count in FLOW_COUNTS]
+    workloads += [("ring", SEED, count) for count in FLOW_COUNTS]
+    for pattern, seed, count in workloads:
+        flows = make_flows(grid, count, seed, "ring" if pattern == "ring" else "random")
+        baseline = _measure(flows, "xy", 0.0, grid, "forward")
+        rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
+                         algorithm="XY baseline", penalty=0.0, order="forward", **baseline))
+        for penalty in PENALTIES:
+            aware = _measure(flows, "aware", penalty, grid, "forward")
+            rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
+                             algorithm="Crossing-aware", penalty=penalty,
+                             order="forward", **aware))
+        order_check = _measure(flows, "aware", 2.0, grid, "reverse")
+        rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
+                         algorithm="Crossing-aware", penalty=2.0,
+                         order="reverse", **order_check))
+    return rows
+
+
+def save_csv(rows, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _summary(rows, flows, penalty, pattern="shuffle", order="forward"):
+    return [r for r in rows if r["pattern"] == pattern and r["flows"] == flows
+            and r["order"] == order
+            and (r["algorithm"] == "XY baseline" or r["penalty"] == penalty)]
+
+
+def save_pdf(rows, path, grid=GRID_SIZE):
+    """Create a concise two-page report with method, exact baseline and sweep."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    base_rows = [r for r in rows if r["pattern"] == "shuffle" and r["flows"] == 14
+                 and r["algorithm"] == "XY baseline"]
+    base = {key: mean(r[key] for r in base_rows)
+            for key in ("hops", "shared_nodes", "crossing_events", "shared_edges", "modeled_loss")}
+    with PdfPages(path) as pdf:
+        fig = plt.figure(figsize=(8.27, 11.69), facecolor="white")
+        fig.text(0.08, 0.95, "Photon Route X | Benchmark Report", fontsize=19, weight="bold")
+        fig.text(0.08, 0.91, f"Model: {MODEL_NAME} | {MODEL_CLASS}", fontsize=11)
+        fig.text(0.08, 0.88, f"Fabric: {grid}x{grid} graph | Compute core: none | Fabrication PDK: none", fontsize=10)
+        fig.text(0.08, 0.855, "Prepared by Rahul Sangaramahalingam | M153040106 | M.S., CSE | NSYSU, Taiwan", fontsize=9)
+        fig.text(0.08, 0.825, "This is an abstract routing benchmark, not a fabrication model or sign-off report.", fontsize=10)
+        fig.text(0.08, 0.79, "Method", fontsize=14, weight="bold")
+        fig.text(0.08, 0.75,
+                 "Seeded shuffle workloads use seeds 7, 11, 23, 42 and 101 with 14 or 24 flows. "
+                 "Ring workloads use the same perimeter pattern with 14 or 24 flows. Each workload "
+                 "runs XY plus crossing-aware penalties 0.5, 2, 4 and 10. Penalty 2 is also run in reverse flow order.",
+                 fontsize=10, wrap=True)
+        fig.text(0.08, 0.67, "Exact default reference | grid 8x8, 14 flows, seed 7", fontsize=14, weight="bold")
+        reference = [r for r in rows if r["pattern"] == "shuffle" and r["seed"] == SEED and r["flows"] == 14
+                     and r["order"] == "forward" and (r["algorithm"] == "XY baseline" or r["penalty"] in (0.5, 10.0))]
+        table_rows = [[r["algorithm"], f'{r["penalty"]:g}', str(r["hops"]), str(r["shared_nodes"]),
+                       str(r["crossing_events"]), str(r["shared_edges"]), f'{r["modeled_loss"]:.3f}']
+                      for r in reference]
+        ax = fig.add_axes([0.06, 0.46, 0.88, 0.17]); ax.axis("off")
+        table = ax.table(cellText=table_rows,
+                         colLabels=["Router", "Penalty", "Hops", "Shared nodes", "Events", "Shared edges", "Loss units"],
+                         loc="center", cellLoc="center")
+        table.auto_set_font_size(False); table.set_fontsize(8); table.scale(1, 1.5)
+        formula = (f"Loss formula: hops x {LOSS_PER_HOP:g} + crossing events x {LOSS_PER_CROSSING:g}. "
+                   "These are stated teaching assumptions. Shared edge count is reported separately and is not added to this loss formula.")
+        fig.text(0.08, 0.40, formula, fontsize=9, wrap=True)
+        fig.text(0.08, 0.33, "Interpretation", fontsize=14, weight="bold")
+        fig.text(0.08, 0.28,
+                 "Tradeoff: higher penalty may not improve every metric. Contribution beyond the "
+                 "visualization: repeatable benchmark, independently checked formulas, and measured "
+                 "sensitivity to sequential flow order.", fontsize=9, wrap=True)
+        fig.text(0.08, 0.15, f"Average XY reference across 5 shuffle seeds, 14 flows: {base['hops']:.2f} hops, "
+                 f"{base['shared_nodes']:.2f} shared nodes, {base['crossing_events']:.2f} events, "
+                 f"{base['shared_edges']:.2f} shared edges, {base['modeled_loss']:.3f} modeled units.", fontsize=9, wrap=True)
+        fig.text(0.08, 0.07, f"{MODEL_CORE}", fontsize=8, wrap=True)
+        pdf.savefig(fig); plt.close(fig)
+
+        fig, axes = plt.subplots(1, 2, figsize=(11.69, 8.27), facecolor="white")
+        for count in FLOW_COUNTS:
+            means_loss = []
+            means_edges = []
+            for penalty in PENALTIES:
+                sample = _summary(rows, count, penalty)
+                aware_rows = [r for r in sample if r["algorithm"] == "Crossing-aware"]
+                means_loss.append(mean(r["modeled_loss"] for r in aware_rows))
+                means_edges.append(mean(r["shared_edges"] for r in aware_rows))
+            axes[0].plot(PENALTIES, means_loss, marker="o", label=f"{count} flows")
+            axes[1].plot(PENALTIES, means_edges, marker="o", label=f"{count} flows")
+        for ax, title, ylabel in ((axes[0], "Modeled loss", "Model units"),
+                                  (axes[1], "Shared edge use", "Additional uses")):
+            ax.set_title(title); ax.set_xlabel("Penalty weight"); ax.set_ylabel(ylabel)
+            ax.grid(True, alpha=.25); ax.legend()
+        fig.suptitle(f"{MODEL_NAME} | five seeded shuffle cases per flow count", fontsize=15, weight="bold")
+        order_lines = []
+        for count in FLOW_COUNTS:
+            forward = [r["modeled_loss"] for r in rows if r["pattern"] == "shuffle" and r["flows"] == count
+                       and r["algorithm"] == "Crossing-aware" and r["penalty"] == 2.0 and r["order"] == "forward"]
+            reverse = [r["modeled_loss"] for r in rows if r["pattern"] == "shuffle" and r["flows"] == count
+                       and r["algorithm"] == "Crossing-aware" and r["penalty"] == 2.0 and r["order"] == "reverse"]
+            order_lines.append(f"{count} flows, penalty 2: forward {mean(forward):.3f}, reversed {mean(reverse):.3f} model units")
+        fig.text(.08, .07, "Flow-order check: " + " | ".join(order_lines), fontsize=9)
+        fig.text(.08, .035, "The chart summarizes simulated grid metrics. It does not represent measured optical loss.", fontsize=9)
+        fig.tight_layout(rect=(0.04, 0.11, .98, .93)); pdf.savefig(fig); plt.close(fig)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--grid", type=int, default=GRID_SIZE, help="square graph dimension")
+    args = parser.parse_args()
+    if args.grid < 2:
+        parser.error("grid must be at least 2")
+    rows = collect_results(args.grid)
+    output = Path(OUTPUT_DIR)
+    csv_path = output / "benchmark_results.csv"
+    pdf_path = output / "benchmark_report.pdf"
+    save_csv(rows, csv_path)
+    save_pdf(rows, pdf_path, args.grid)
+    print(f"Model: {MODEL_NAME} ({MODEL_CLASS})")
+    print(f"Workload rows: {len(rows)} | grid: {args.grid}x{args.grid}")
+    print(f"CSV: {csv_path.resolve()}")
+    print(f"PDF: {pdf_path.resolve()}")
+
+
+if __name__ == "__main__":
+    main()
 ```

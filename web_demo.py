@@ -6,7 +6,8 @@ from urllib.parse import parse_qs, urlparse
 import argparse
 import json
 
-from config import GRID_SIZE, LOSS_PER_CROSSING, LOSS_PER_HOP, NUM_FLOWS, PENALTY_WEIGHT, SEED
+from config import (GRID_SIZE, LOSS_PER_CROSSING, LOSS_PER_HOP, MODEL_CLASS,
+                    MODEL_CORE, MODEL_NAME, NUM_FLOWS, PENALTY_WEIGHT, SEED)
 from metrics import compute_metrics
 from routers import route_all
 from traffic import make_flows
@@ -48,6 +49,10 @@ class DemoHandler(SimpleHTTPRequestHandler):
             aware_paths, aware_nodes, aware_edges = route_all(flows, "aware", penalty, grid)
             payload = {
                 "grid": grid, "flows": count, "penalty": penalty, "pattern": pattern,
+                "model": {"name": MODEL_NAME, "class": MODEL_CLASS,
+                          "graph_nodes": grid * grid,
+                          "undirected_edges": 2 * grid * (grid - 1),
+                          "compute_core": MODEL_CORE, "fabrication_pdk": None},
                 "flow_pairs": flows,
                 "loss_assumptions": {"per_hop": LOSS_PER_HOP,
                                      "per_crossing": LOSS_PER_CROSSING},
