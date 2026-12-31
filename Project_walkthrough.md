@@ -73,12 +73,17 @@ Scroll below the penalty chart to the **Legend · reading the fabric** panel. It
 ### How to read the metrics
 
 - **Total hops** measures the total number of grid moves across all flows. Fewer hops usually means shorter routes.
+- **Longest flow** is the hop count on the single longest route. It is a route-length proxy for the slowest participant in a collective.
 - **Shared nodes** counts grid nodes used by more than one flow.
 - **Crossing events** counts the repeated uses contributing to shared-node contention.
 - **Shared edges** counts grid links used by multiple flows.
+- **Peak edge use** is the largest number of flows using any one grid link.
+- **Detour vs XY** is the percentage change in total hops from the XY baseline.
 - **Modeled loss** adds the configured per-hop and per-crossing assumptions. It is a comparison score, not physical optical loss.
 
 A high penalty can reduce shared edges while increasing hops. Modeled loss may go up or down because it includes both route length and crossing events. The demo illustrates a tradeoff, not a guarantee that one route is always better.
+
+In the result cards, green means the value is lower than XY, red means higher, and gray means equal. This compares routing metrics only. It does not grade the quality of a physical chip.
 
 ## 3. Project files, in simple terms
 

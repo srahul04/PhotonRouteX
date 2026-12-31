@@ -1,73 +1,73 @@
-pattern,seed,grid,flows,algorithm,penalty,order,hops,shared_nodes,crossing_events,shared_edges,modeled_loss
-shuffle,7,8,14,XY baseline,0.0,forward,59,20,28,11,5.38
-shuffle,7,8,14,Crossing-aware,0.5,forward,59,19,22,2,4.4799999999999995
-shuffle,7,8,14,Crossing-aware,2.0,forward,61,16,22,5,4.52
-shuffle,7,8,14,Crossing-aware,4.0,forward,61,16,22,5,4.52
-shuffle,7,8,14,Crossing-aware,10.0,forward,61,16,22,5,4.52
-shuffle,7,8,14,Crossing-aware,2.0,reverse,63,17,20,3,4.26
-shuffle,7,8,24,XY baseline,0.0,forward,121,45,88,50,15.62
-shuffle,7,8,24,Crossing-aware,0.5,forward,125,53,88,36,15.7
-shuffle,7,8,24,Crossing-aware,2.0,forward,125,47,86,37,15.4
-shuffle,7,8,24,Crossing-aware,4.0,forward,127,48,88,39,15.739999999999998
-shuffle,7,8,24,Crossing-aware,10.0,forward,127,48,88,39,15.739999999999998
-shuffle,7,8,24,Crossing-aware,2.0,reverse,129,54,90,35,16.08
-shuffle,11,8,14,XY baseline,0.0,forward,53,20,31,11,5.709999999999999
-shuffle,11,8,14,Crossing-aware,0.5,forward,53,23,30,9,5.5600000000000005
-shuffle,11,8,14,Crossing-aware,2.0,forward,65,20,25,6,5.05
-shuffle,11,8,14,Crossing-aware,4.0,forward,67,24,29,6,5.6899999999999995
-shuffle,11,8,14,Crossing-aware,10.0,forward,73,27,33,4,6.41
-shuffle,11,8,14,Crossing-aware,2.0,reverse,61,20,28,3,5.42
-shuffle,11,8,24,XY baseline,0.0,forward,96,35,73,36,12.87
-shuffle,11,8,24,Crossing-aware,0.5,forward,98,39,65,24,11.71
-shuffle,11,8,24,Crossing-aware,2.0,forward,112,47,76,24,13.64
-shuffle,11,8,24,Crossing-aware,4.0,forward,114,46,78,26,13.98
-shuffle,11,8,24,Crossing-aware,10.0,forward,120,48,82,28,14.7
-shuffle,11,8,24,Crossing-aware,2.0,reverse,100,38,66,23,11.9
-shuffle,23,8,14,XY baseline,0.0,forward,85,29,44,20,8.299999999999999
-shuffle,23,8,14,Crossing-aware,0.5,forward,85,34,44,16,8.299999999999999
-shuffle,23,8,14,Crossing-aware,2.0,forward,99,39,51,13,9.629999999999999
-shuffle,23,8,14,Crossing-aware,4.0,forward,99,41,53,16,9.93
-shuffle,23,8,14,Crossing-aware,10.0,forward,99,41,53,16,9.93
-shuffle,23,8,14,Crossing-aware,2.0,reverse,93,37,45,21,8.61
-shuffle,23,8,24,XY baseline,0.0,forward,130,44,92,48,16.4
-shuffle,23,8,24,Crossing-aware,0.5,forward,132,49,92,41,16.439999999999998
-shuffle,23,8,24,Crossing-aware,2.0,forward,144,51,104,47,18.48
-shuffle,23,8,24,Crossing-aware,4.0,forward,148,57,108,51,19.16
-shuffle,23,8,24,Crossing-aware,10.0,forward,152,57,112,53,19.84
-shuffle,23,8,24,Crossing-aware,2.0,reverse,138,55,99,45,17.61
-shuffle,42,8,14,XY baseline,0.0,forward,91,35,52,28,9.62
-shuffle,42,8,14,Crossing-aware,0.5,forward,91,37,51,17,9.469999999999999
-shuffle,42,8,14,Crossing-aware,2.0,forward,99,37,55,18,10.23
-shuffle,42,8,14,Crossing-aware,4.0,forward,101,36,54,18,10.12
-shuffle,42,8,14,Crossing-aware,10.0,forward,99,34,53,16,9.93
-shuffle,42,8,14,Crossing-aware,2.0,reverse,91,33,49,15,9.17
-shuffle,42,8,24,XY baseline,0.0,forward,137,45,106,60,18.64
-shuffle,42,8,24,Crossing-aware,0.5,forward,139,47,103,48,18.23
-shuffle,42,8,24,Crossing-aware,2.0,forward,147,48,112,56,19.740000000000002
-shuffle,42,8,24,Crossing-aware,4.0,forward,153,55,114,53,20.159999999999997
-shuffle,42,8,24,Crossing-aware,10.0,forward,149,52,111,53,19.63
-shuffle,42,8,24,Crossing-aware,2.0,reverse,149,50,112,55,19.78
-shuffle,101,8,14,XY baseline,0.0,forward,63,18,33,16,6.21
-shuffle,101,8,14,Crossing-aware,0.5,forward,63,19,32,13,6.06
-shuffle,101,8,14,Crossing-aware,2.0,forward,69,22,34,15,6.4799999999999995
-shuffle,101,8,14,Crossing-aware,4.0,forward,75,26,37,12,7.05
-shuffle,101,8,14,Crossing-aware,10.0,forward,75,26,37,12,7.05
-shuffle,101,8,14,Crossing-aware,2.0,reverse,65,23,33,10,6.25
-shuffle,101,8,24,XY baseline,0.0,forward,125,45,91,47,16.15
-shuffle,101,8,24,Crossing-aware,0.5,forward,127,44,89,39,15.89
-shuffle,101,8,24,Crossing-aware,2.0,forward,137,50,98,48,17.439999999999998
-shuffle,101,8,24,Crossing-aware,4.0,forward,145,55,106,45,18.799999999999997
-shuffle,101,8,24,Crossing-aware,10.0,forward,145,55,106,45,18.799999999999997
-shuffle,101,8,24,Crossing-aware,2.0,reverse,131,51,91,40,16.27
-ring,7,8,14,XY baseline,0.0,forward,14,13,13,0,2.23
-ring,7,8,14,Crossing-aware,0.5,forward,14,13,13,0,2.23
-ring,7,8,14,Crossing-aware,2.0,forward,14,13,13,0,2.23
-ring,7,8,14,Crossing-aware,4.0,forward,14,13,13,0,2.23
-ring,7,8,14,Crossing-aware,10.0,forward,14,13,13,0,2.23
-ring,7,8,14,Crossing-aware,2.0,reverse,14,13,13,0,2.23
-ring,7,8,24,XY baseline,0.0,forward,24,23,23,0,3.9299999999999997
-ring,7,8,24,Crossing-aware,0.5,forward,24,23,23,0,3.9299999999999997
-ring,7,8,24,Crossing-aware,2.0,forward,24,23,23,0,3.9299999999999997
-ring,7,8,24,Crossing-aware,4.0,forward,24,23,23,0,3.9299999999999997
-ring,7,8,24,Crossing-aware,10.0,forward,24,23,23,0,3.9299999999999997
-ring,7,8,24,Crossing-aware,2.0,reverse,24,23,23,0,3.9299999999999997
+pattern,seed,grid,flows,algorithm,penalty,order,hops,max_flow_hops,shared_nodes,crossing_events,shared_edges,max_edge_uses,detour_pct,modeled_loss
+shuffle,7,8,14,XY baseline,0.0,forward,59,13,20,28,11,3,0.0,5.38
+shuffle,7,8,14,Crossing-aware,0.5,forward,59,13,19,22,2,2,0.0,4.4799999999999995
+shuffle,7,8,14,Crossing-aware,2.0,forward,61,15,16,22,5,2,3.3898305084745672,4.52
+shuffle,7,8,14,Crossing-aware,4.0,forward,61,15,16,22,5,2,3.3898305084745672,4.52
+shuffle,7,8,14,Crossing-aware,10.0,forward,61,15,16,22,5,2,3.3898305084745672,4.52
+shuffle,7,8,14,Crossing-aware,2.0,reverse,63,13,17,20,3,2,6.779661016949157,4.26
+shuffle,7,8,24,XY baseline,0.0,forward,121,13,45,88,50,3,0.0,15.62
+shuffle,7,8,24,Crossing-aware,0.5,forward,125,13,53,88,36,3,3.305785123966931,15.7
+shuffle,7,8,24,Crossing-aware,2.0,forward,125,15,47,86,37,2,3.305785123966931,15.4
+shuffle,7,8,24,Crossing-aware,4.0,forward,127,15,48,88,39,3,4.958677685950419,15.739999999999998
+shuffle,7,8,24,Crossing-aware,10.0,forward,127,15,48,88,39,3,4.958677685950419,15.739999999999998
+shuffle,7,8,24,Crossing-aware,2.0,reverse,129,13,54,90,35,2,6.6115702479338845,16.08
+shuffle,11,8,14,XY baseline,0.0,forward,53,8,20,31,11,3,0.0,5.709999999999999
+shuffle,11,8,14,Crossing-aware,0.5,forward,53,8,23,30,9,2,0.0,5.5600000000000005
+shuffle,11,8,14,Crossing-aware,2.0,forward,65,11,20,25,6,2,22.64150943396226,5.05
+shuffle,11,8,14,Crossing-aware,4.0,forward,67,11,24,29,6,2,26.415094339622634,5.6899999999999995
+shuffle,11,8,14,Crossing-aware,10.0,forward,73,13,27,33,4,2,37.73584905660377,6.41
+shuffle,11,8,14,Crossing-aware,2.0,reverse,61,8,20,28,3,2,15.094339622641506,5.42
+shuffle,11,8,24,XY baseline,0.0,forward,96,10,35,73,36,5,0.0,12.87
+shuffle,11,8,24,Crossing-aware,0.5,forward,98,12,39,65,24,3,2.083333333333326,11.71
+shuffle,11,8,24,Crossing-aware,2.0,forward,112,12,47,76,24,3,16.666666666666675,13.64
+shuffle,11,8,24,Crossing-aware,4.0,forward,114,12,46,78,26,3,18.75,13.98
+shuffle,11,8,24,Crossing-aware,10.0,forward,120,13,48,82,28,3,25.0,14.7
+shuffle,11,8,24,Crossing-aware,2.0,reverse,100,10,38,66,23,3,4.166666666666674,11.9
+shuffle,23,8,14,XY baseline,0.0,forward,85,10,29,44,20,4,0.0,8.299999999999999
+shuffle,23,8,14,Crossing-aware,0.5,forward,85,10,34,44,16,3,0.0,8.299999999999999
+shuffle,23,8,14,Crossing-aware,2.0,forward,99,14,39,51,13,3,16.470588235294127,9.629999999999999
+shuffle,23,8,14,Crossing-aware,4.0,forward,99,15,41,53,16,2,16.470588235294127,9.93
+shuffle,23,8,14,Crossing-aware,10.0,forward,99,15,41,53,16,2,16.470588235294127,9.93
+shuffle,23,8,14,Crossing-aware,2.0,reverse,93,17,37,45,21,3,9.411764705882364,8.61
+shuffle,23,8,24,XY baseline,0.0,forward,130,10,44,92,48,5,0.0,16.4
+shuffle,23,8,24,Crossing-aware,0.5,forward,132,10,49,92,41,3,1.538461538461533,16.439999999999998
+shuffle,23,8,24,Crossing-aware,2.0,forward,144,14,51,104,47,4,10.769230769230775,18.48
+shuffle,23,8,24,Crossing-aware,4.0,forward,148,15,57,108,51,3,13.846153846153841,19.16
+shuffle,23,8,24,Crossing-aware,10.0,forward,152,15,57,112,53,3,16.92307692307693,19.84
+shuffle,23,8,24,Crossing-aware,2.0,reverse,138,13,55,99,45,4,6.153846153846154,17.61
+shuffle,42,8,14,XY baseline,0.0,forward,91,13,35,52,28,4,0.0,9.62
+shuffle,42,8,14,Crossing-aware,0.5,forward,91,13,37,51,17,3,0.0,9.469999999999999
+shuffle,42,8,14,Crossing-aware,2.0,forward,99,13,37,55,18,2,8.791208791208781,10.23
+shuffle,42,8,14,Crossing-aware,4.0,forward,101,15,36,54,18,3,10.989010989010994,10.12
+shuffle,42,8,14,Crossing-aware,10.0,forward,99,13,34,53,16,3,8.791208791208781,9.93
+shuffle,42,8,14,Crossing-aware,2.0,reverse,91,13,33,49,15,2,0.0,9.17
+shuffle,42,8,24,XY baseline,0.0,forward,137,13,45,106,60,5,0.0,18.64
+shuffle,42,8,24,Crossing-aware,0.5,forward,139,13,47,103,48,4,1.4598540145985384,18.23
+shuffle,42,8,24,Crossing-aware,2.0,forward,147,13,48,112,56,4,7.299270072992692,19.740000000000002
+shuffle,42,8,24,Crossing-aware,4.0,forward,153,15,55,114,53,3,11.678832116788328,20.159999999999997
+shuffle,42,8,24,Crossing-aware,10.0,forward,149,13,52,111,53,4,8.75912408759123,19.63
+shuffle,42,8,24,Crossing-aware,2.0,reverse,149,13,50,112,55,4,8.75912408759123,19.78
+shuffle,101,8,14,XY baseline,0.0,forward,63,7,18,33,16,4,0.0,6.21
+shuffle,101,8,14,Crossing-aware,0.5,forward,63,7,19,32,13,3,0.0,6.06
+shuffle,101,8,14,Crossing-aware,2.0,forward,69,11,22,34,15,3,9.523809523809534,6.4799999999999995
+shuffle,101,8,14,Crossing-aware,4.0,forward,75,13,26,37,12,3,19.047619047619047,7.05
+shuffle,101,8,14,Crossing-aware,10.0,forward,75,13,26,37,12,3,19.047619047619047,7.05
+shuffle,101,8,14,Crossing-aware,2.0,reverse,65,7,23,33,10,3,3.1746031746031855,6.25
+shuffle,101,8,24,XY baseline,0.0,forward,125,11,45,91,47,4,0.0,16.15
+shuffle,101,8,24,Crossing-aware,0.5,forward,127,11,44,89,39,4,1.6000000000000014,15.89
+shuffle,101,8,24,Crossing-aware,2.0,forward,137,13,50,98,48,4,9.600000000000009,17.439999999999998
+shuffle,101,8,24,Crossing-aware,4.0,forward,145,15,55,106,45,4,15.999999999999993,18.799999999999997
+shuffle,101,8,24,Crossing-aware,10.0,forward,145,15,55,106,45,4,15.999999999999993,18.799999999999997
+shuffle,101,8,24,Crossing-aware,2.0,reverse,131,11,51,91,40,4,4.800000000000004,16.27
+ring,7,8,14,XY baseline,0.0,forward,14,1,13,13,0,1,0.0,2.23
+ring,7,8,14,Crossing-aware,0.5,forward,14,1,13,13,0,1,0.0,2.23
+ring,7,8,14,Crossing-aware,2.0,forward,14,1,13,13,0,1,0.0,2.23
+ring,7,8,14,Crossing-aware,4.0,forward,14,1,13,13,0,1,0.0,2.23
+ring,7,8,14,Crossing-aware,10.0,forward,14,1,13,13,0,1,0.0,2.23
+ring,7,8,14,Crossing-aware,2.0,reverse,14,1,13,13,0,1,0.0,2.23
+ring,7,8,24,XY baseline,0.0,forward,24,1,23,23,0,1,0.0,3.9299999999999997
+ring,7,8,24,Crossing-aware,0.5,forward,24,1,23,23,0,1,0.0,3.9299999999999997
+ring,7,8,24,Crossing-aware,2.0,forward,24,1,23,23,0,1,0.0,3.9299999999999997
+ring,7,8,24,Crossing-aware,4.0,forward,24,1,23,23,0,1,0.0,3.9299999999999997
+ring,7,8,24,Crossing-aware,10.0,forward,24,1,23,23,0,1,0.0,3.9299999999999997
+ring,7,8,24,Crossing-aware,2.0,reverse,24,1,23,23,0,1,0.0,3.9299999999999997

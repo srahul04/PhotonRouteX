@@ -50,13 +50,15 @@ The first image shows the main demo. The other views show how changing the traff
 
 These results use the default 8 by 8 grid and 14 seeded flows. The hosted and local demos use the same flow generator, so identical settings route the same pairs.
 
-| Router | Penalty | Hops | Shared edges | Modeled loss |
-| --- | ---: | ---: | ---: | ---: |
-| XY baseline | 0 | 59 | 11 | 5.380 |
-| Crossing-aware | 0.5 | 59 | 2 | 4.480 |
-| Crossing-aware | 10.0 | 61 | 5 | 4.520 |
+| Router | Penalty | Hops | Longest flow | Shared edges | Peak edge use | Modeled loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XY baseline | 0 | 59 | 13 | 11 | 3 | 5.380 |
+| Crossing-aware | 0.5 | 59 | 13 | 2 | 2 | 4.480 |
+| Crossing-aware | 10.0 | 61 | 15 | 5 | 2 | 4.520 |
 
 In this run, the larger penalty takes more hops, reduces shared nodes, and increases shared edge use slightly. Modeled loss rises slightly too. The router minimizes a weighted reuse cost, so an individual metric can move in a different direction. Results depend on the traffic and penalty.
+
+On the live page, green badges mean a metric is lower than XY, red means it is higher, and gray means it is equal. This is a routing-metric comparison, not a physical chip quality grade. The page also shows detour percentage, longest flow, and peak edge use.
 
 ## Model note
 

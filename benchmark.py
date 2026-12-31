@@ -19,7 +19,8 @@ SEEDS = (7, 11, 23, 42, 101)
 FLOW_COUNTS = (14, 24)
 PENALTIES = (0.5, 2.0, 4.0, 10.0)
 FIELDS = ("pattern", "seed", "grid", "flows", "algorithm", "penalty", "order",
-          "hops", "shared_nodes", "crossing_events", "shared_edges", "modeled_loss")
+          "hops", "max_flow_hops", "shared_nodes", "crossing_events", "shared_edges",
+          "max_edge_uses", "detour_pct", "modeled_loss")
 
 
 def _measure(flows, mode, penalty, grid, order):
@@ -32,9 +33,11 @@ def _measure(flows, mode, penalty, grid, order):
     _verify_paths(paths, result, grid)
     return {
         "hops": result["total_hops"],
+        "max_flow_hops": result["max_flow_hops"],
         "shared_nodes": result["unique_crossing_nodes"],
         "crossing_events": result["crossing_events"],
         "shared_edges": result["edge_crossings"],
+        "max_edge_uses": result["max_edge_uses"],
         "modeled_loss": result["modeled_loss"],
     }
 
@@ -55,11 +58,15 @@ def _verify_paths(paths, reported, grid):
     shared = {node: count for node, count in node_use.items() if count > 1}
     events = sum(count - 1 for count in shared.values())
     edge_events = sum(count - 1 for count in edge_use.values() if count > 1)
+    max_flow_hops = max((len(path) - 1 for path in paths), default=0)
+    max_edge_uses = max(edge_use.values(), default=0)
     expected_loss = hops * LOSS_PER_HOP + events * LOSS_PER_CROSSING
     checks = (("hops", reported["total_hops"], hops),
+              ("longest flow", reported["max_flow_hops"], max_flow_hops),
               ("shared nodes", reported["unique_crossing_nodes"], len(shared)),
               ("crossing events", reported["crossing_events"], events),
               ("shared edges", reported["edge_crossings"], edge_events),
+              ("peak edge use", reported["max_edge_uses"], max_edge_uses),
               ("modeled loss", reported["modeled_loss"], expected_loss))
     for label, actual, expected in checks:
         if actual != expected:
@@ -74,14 +81,17 @@ def collect_results(grid=GRID_SIZE):
     for pattern, seed, count in workloads:
         flows = make_flows(grid, count, seed, "ring" if pattern == "ring" else "random")
         baseline = _measure(flows, "xy", 0.0, grid, "forward")
+        baseline["detour_pct"] = 0.0
         rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
                          algorithm="XY baseline", penalty=0.0, order="forward", **baseline))
         for penalty in PENALTIES:
             aware = _measure(flows, "aware", penalty, grid, "forward")
+            aware["detour_pct"] = ((aware["hops"] / baseline["hops"]) - 1) * 100 if baseline["hops"] else 0.0
             rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
                              algorithm="Crossing-aware", penalty=penalty,
                              order="forward", **aware))
         order_check = _measure(flows, "aware", 2.0, grid, "reverse")
+        order_check["detour_pct"] = ((order_check["hops"] / baseline["hops"]) - 1) * 100 if baseline["hops"] else 0.0
         rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
                          algorithm="Crossing-aware", penalty=2.0,
                          order="reverse", **order_check))
@@ -125,14 +135,15 @@ def save_pdf(rows, path, grid=GRID_SIZE):
         fig.text(0.08, 0.67, "Exact default reference | grid 8x8, 14 flows, seed 7", fontsize=14, weight="bold")
         reference = [r for r in rows if r["pattern"] == "shuffle" and r["seed"] == SEED and r["flows"] == 14
                      and r["order"] == "forward" and (r["algorithm"] == "XY baseline" or r["penalty"] in (0.5, 10.0))]
-        table_rows = [[r["algorithm"], f'{r["penalty"]:g}', str(r["hops"]), str(r["shared_nodes"]),
-                       str(r["crossing_events"]), str(r["shared_edges"]), f'{r["modeled_loss"]:.3f}']
+        table_rows = [[r["algorithm"], f'{r["penalty"]:g}', str(r["hops"]), str(r["max_flow_hops"]),
+                       str(r["shared_nodes"]), str(r["crossing_events"]), str(r["shared_edges"]),
+                       str(r["max_edge_uses"]), f'{r["modeled_loss"]:.3f}']
                       for r in reference]
         ax = fig.add_axes([0.06, 0.46, 0.88, 0.17]); ax.axis("off")
         table = ax.table(cellText=table_rows,
-                         colLabels=["Router", "Penalty", "Hops", "Shared nodes", "Events", "Shared edges", "Loss units"],
+                         colLabels=["Router", "P", "Hops", "Max flow", "Shared nodes", "Events", "Shared edges", "Peak edge", "Loss"],
                          loc="center", cellLoc="center")
-        table.auto_set_font_size(False); table.set_fontsize(8); table.scale(1, 1.5)
+        table.auto_set_font_size(False); table.set_fontsize(7); table.scale(1, 1.5)
         formula = (f"Loss formula: hops x {LOSS_PER_HOP:g} + crossing events x {LOSS_PER_CROSSING:g}. "
                    "These are stated teaching assumptions. Shared edge count is reported separately and is not added to this loss formula.")
         fig.text(0.08, 0.40, formula, fontsize=9, wrap=True)

@@ -59,9 +59,11 @@ Flow order matters because later routes see earlier usage. The fixed seed and st
 `compute_metrics(paths, node_usage, edge_usage)` calculates:
 
 * `total_hops`: path length minus one for every route, added together.
+* `max_flow_hops`: the hop count of the longest individual path.
 * `crossing_nodes`: the set of nodes with usage greater than one.
 * `crossing_events`: for every shared node, count the visits after the first one.
 * `edge_crossings`: the same extra use idea applied to shared edges.
+* `max_edge_uses`: the largest number of flows using a single grid edge.
 * `hop_loss` and `crossing_loss`: each count multiplied by a simplified constant from `config.py`.
 * `modeled_loss`: the sum of those two modeled pieces.
 

@@ -228,6 +228,7 @@ from config import LOSS_PER_CROSSING, LOSS_PER_HOP
 def compute_metrics(paths, node_usage, edge_usage):
     """Return hop/crossing counts and modeled loss with a visible breakdown."""
     total_hops = sum(max(0, len(path) - 1) for path in paths)
+    max_flow_hops = max((max(0, len(path) - 1) for path in paths), default=0)
     crossing_nodes = {node: count for node, count in node_usage.items() if count > 1}
     crossing_events = sum(count - 1 for count in crossing_nodes.values())
     edge_crossings = sum(count - 1 for count in edge_usage.values() if count > 1)
@@ -235,9 +236,11 @@ def compute_metrics(paths, node_usage, edge_usage):
     crossing_loss = crossing_events * LOSS_PER_CROSSING
     return {
         "total_hops": total_hops,
+        "max_flow_hops": max_flow_hops,
         "unique_crossing_nodes": len(crossing_nodes),
         "crossing_events": crossing_events,
         "edge_crossings": edge_crossings,
+        "max_edge_uses": max(edge_usage.values(), default=0),
         "modeled_loss": hop_loss + crossing_loss,
         "loss_breakdown": {"hop_loss": hop_loss, "crossing_loss": crossing_loss},
         "crossing_nodes": set(crossing_nodes),
@@ -519,6 +522,34 @@ if __name__ == "__main__":
     .side-card{padding:18px 18px 16px;display:flex;flex-direction:column;gap:15px}.side-head{display:flex;align-items:center;justify-content:space-between}.side-head h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0}.reset{border:0;background:transparent;color:#8b9ab3;cursor:pointer;font-size:11px}.control{display:grid;gap:8px}.control-head{display:flex;justify-content:space-between;align-items:center;color:#aab7cb;font-size:11px}.control-head output{color:#f2f7ff;font-variant-numeric:tabular-nums}.range{width:100%;accent-color:var(--cyan);height:4px}.select{width:100%;color:#e8f0fc;background:#101a2b;border:1px solid rgba(151,177,221,.19);border-radius:8px;padding:10px 11px;font:inherit;font-size:12px}.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#0b1220;border:1px solid var(--line);padding:4px;border-radius:10px}.segmented button{border:0;border-radius:7px;background:transparent;color:#8593aa;padding:8px 3px;font:inherit;font-size:10px;cursor:pointer}.segmented button.active{color:#eff9ff;background:linear-gradient(120deg,rgba(73,230,255,.22),rgba(173,124,255,.2));box-shadow:inset 0 0 0 1px rgba(141,199,255,.22)}.run{border:0;border-radius:10px;padding:11px 12px;color:#07121b;font:700 12px inherit;cursor:pointer;background:linear-gradient(100deg,#52e7fd,#9ab8ff 58%,#bd8aff);box-shadow:0 7px 22px rgba(73,230,255,.16);transition:transform .15s,filter .15s}.run:hover{transform:translateY(-1px);filter:brightness(1.08)}.run:disabled{opacity:.55;cursor:wait}.model-note{border-top:1px solid var(--line);padding-top:12px;color:#8391a8;font-size:10px;line-height:1.6}.model-note b{color:#b4c2da;font-weight:600}.status{min-height:14px;color:#92a3bd;font-size:10px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:15px}.metric-card{padding:15px 16px 13px}.metric-top{display:flex;justify-content:space-between;align-items:center;color:#91a0b8;font-size:10px;letter-spacing:.09em;text-transform:uppercase}.metric-value{font-size:25px;font-weight:650;letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}.metric-sub{font-size:10px;color:#7888a2;margin-top:2px}.delta{font-size:10px;padding:3px 7px;border-radius:20px;background:rgba(74,230,255,.1);color:#83edff}.bottomline{display:flex;justify-content:space-between;color:#64748b;font-size:10px;margin:12px 2px 0}.error{color:#ff8192!important}
     .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card{margin-top:14px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.legend-card p{margin:5px 0 16px;color:#8594ac;font-size:11px}.legend-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.legend-item{display:flex;gap:11px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(8,14,25,.44);color:#dce7f8;font-size:11px}.legend-item small{display:block;margin-top:2px;color:#8493aa;font-size:10px}.legend-symbol{position:relative;flex:0 0 24px;height:18px;display:inline-flex;align-items:center;justify-content:center}.legend-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 12px currentColor}.legend-line{width:23px;height:4px;border-radius:3px;box-shadow:0 0 9px currentColor}.legend-x:before,.legend-x:after{content:"";position:absolute;width:18px;height:3px;border-radius:2px;background:#ff526e;box-shadow:0 0 8px #ff526e;transform:rotate(45deg)}.legend-x:after{transform:rotate(-45deg)}.legend-pulse{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#49e6ff,#9a7cff,#4ce1b6);box-shadow:0 0 0 4px rgba(154,124,255,.12),0 0 12px #9a7cff}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
     @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 285px}.scene-card{min-height:510px}.metrics{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.shell{padding:18px 14px}.heading{display:block}.assumption{display:inline-block;margin-top:13px}.layout{grid-template-columns:1fr}.scene-card{min-height:440px;order:0}.side-card{order:1}.metrics{grid-template-columns:repeat(2,1fr)}.bottomline{display:block;line-height:1.7}.hint{display:none}}
+
+    /* Consistent type, spacing and aligned result grids. */
+    body{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.5}
+    button,input,select{font:inherit}
+    .heading h2{font-size:clamp(26px,2.8vw,38px);line-height:1.12}
+    .layout{gap:18px}
+    .scene-card,.side-card,.metric-card,.analysis-card,.legend-card{border-radius:14px}
+    .side-card{gap:13px}
+    .side-head h3,.analysis-head h3,.legend-card h3{letter-spacing:.09em}
+    .run{font-size:12px;font-weight:700}
+    .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .metric-card{min-height:108px;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+    .metric-top{gap:8px;align-items:center;font-size:9px;letter-spacing:.07em}
+    .metric-top>span:first-child{min-width:0}
+    .metric-value{font-size:26px;line-height:1.05;margin-top:9px}
+    .metric-sub{font-size:10px;line-height:1.4}
+    .delta{white-space:nowrap;font-size:8px;font-weight:700;letter-spacing:0;padding:4px 7px}
+    .delta.better{background:rgba(67,211,145,.13);color:#70e1ac}
+    .delta.worse{background:rgba(255,91,115,.14);color:#ff8797}
+    .delta.neutral{background:rgba(151,177,221,.12);color:#a8b7d0}
+    .metric-key{margin:8px 3px 0;color:#93a2ba;font-size:10px;line-height:1.5}
+    .legend-items{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .legend-item{min-height:68px;padding:12px 14px;font-size:11px}
+    .legend-item small{line-height:1.45}
+    .model-note{font-size:10px;line-height:1.7}
+    .bottomline{gap:12px;flex-wrap:wrap}
+    @media(max-width:1050px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.legend-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:760px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.legend-items{grid-template-columns:1fr}.metric-card{min-height:100px}}
   </style>
 </head>
 <body>
@@ -537,10 +568,10 @@ if __name__ == "__main__":
         <div class="control"><span class="control-head"><span>Route layer</span></span><div class="segmented"><button data-view="aware" class="active">Aware</button><button data-view="baseline">XY baseline</button><button data-view="both">Compare</button></div></div>
         <div id="flowInspector" class="flow-inspector">Click a grid node or colored path to inspect it.</div><button type="button" id="clearFlow" class="flow-clear">Clear selection</button>
         <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready · Python simulation connected</div>
-        <div class="model-note"><b>Model: PRX-Grid v1.</b> Abstract 8×8 communication graph, 64 nodes and 112 undirected edges. No CPU/GPU core or foundry PDK is modeled.<br><b>Reference XY baseline:</b> 59 hops · 20 shared nodes · 28 events · 11 shared edges · 5.380 model units for 14 flows, seed 7.<br><b>Teaching formula:</b> <span id="lossNote">0.02</span> per hop + <span id="crossNote">0.15</span> per shared-node event. These are not physical optical loss values.</div>
+        <div class="model-note"><b>Model: PRX-Grid v1.</b> Abstract 8×8 communication graph, 64 nodes and 112 undirected edges. No CPU/GPU core or foundry PDK is modeled.<br><b>Reference XY baseline:</b> 59 hops · longest flow 13 hops · 20 shared nodes · 28 events · 11 shared edges · busiest link used 3 times · 5.380 model units (14 flows, seed 7).<br><b>Teaching formula:</b> <span id="lossNote">0.02</span> per hop + <span id="crossNote">0.15</span> per shared-node event. These are not physical optical loss values.</div>
       </aside>
     </section>
-    <section id="metrics" class="metrics"></section>
+    <section id="metrics" class="metrics" aria-label="Routing result metrics"></section><p id="metricKey" class="metric-key">Green means lower cost vs XY · red means higher cost · gray means equal. Simulation comparison only.</p>
     <section class="analysis-card"><div class="analysis-head"><div><h3>Penalty sweep</h3><p>Same traffic sample, rerouted at each penalty setting.</p></div><span class="chart-legend"><i></i> modeled loss</span></div><div id="sweepChart" class="sweep-chart" role="img" aria-label="Penalty sweep chart"></div></section>
     <section class="legend-card" aria-labelledby="legendTitle"><h3 id="legendTitle">Legend · reading the fabric</h3><p>Each swatch below uses the same color and shape as the marker or route in the 3D view.</p><div class="legend-items">
       <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#49e6ff;background:#49e6ff"></b></i><span>Source node<small>Cyan endpoint where a flow starts</small></span></div>
@@ -728,18 +759,26 @@ function renderFabric(data) {
 function renderMetrics(data) {
   const base = data.baseline.metrics; const aware = data.aware.metrics;
   const shown = activeView === 'baseline' ? base : aware;
+  const detour = base.total_hops ? ((aware.total_hops / base.total_hops) - 1) * 100 : 0;
   const items = [
-    ['Total hops', shown.total_hops, 'Manhattan + detour steps', 'total_hops'],
-    ['Shared nodes', shown.unique_crossing_nodes, 'Nodes used by multiple flows', 'unique_crossing_nodes'],
-    ['Crossing events', shown.crossing_events, 'Additional node traversals', 'crossing_events'],
-    ['Shared edges', shown.edge_crossings, 'Additional edge traversals', 'edge_crossings'],
-    ['Modeled loss', shown.modeled_loss.toFixed(2), 'Simplified model units', 'modeled_loss'],
+    ['Total hops', shown.total_hops, 'All route steps', 'total_hops', 'lower'],
+    ['Longest flow', shown.max_flow_hops, 'Hops on the longest route', 'max_flow_hops', 'lower'],
+    ['Shared nodes', shown.unique_crossing_nodes, 'Nodes used by multiple flows', 'unique_crossing_nodes', 'lower'],
+    ['Crossing events', shown.crossing_events, 'Extra visits to shared nodes', 'crossing_events', 'lower'],
+    ['Shared edges', shown.edge_crossings, 'Extra uses of shared links', 'edge_crossings', 'lower'],
+    ['Peak edge use', shown.max_edge_uses, 'Flows using the busiest link', 'max_edge_uses', 'lower'],
+    ['Detour vs XY', activeView === 'baseline' ? '0.0%' : `${detour.toFixed(1)}%`, 'Change in total hops from XY', 'detour', 'lower'],
+    ['Modeled loss', shown.modeled_loss.toFixed(2), 'Simplified model units', 'modeled_loss', 'lower'],
   ];
-  $('metrics').innerHTML = items.map(([label, value, note, key]) => {
-    const delta = Number(aware[key]) - Number(base[key]);
-    const sign = delta > 0 ? '+' : '';
-    return `<article class="metric-card"><div class="metric-top">${label}<span class="delta">${activeView === 'baseline' ? 'XY baseline' : `${sign}${key === 'modeled_loss' ? delta.toFixed(2) : delta} vs XY`}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${note}</div></article>`;
+  $('metrics').innerHTML = items.map(([label, value, note, key, direction]) => {
+    const delta = key === 'detour' ? detour : Number(aware[key]) - Number(base[key]);
+    const better = direction === 'lower' ? delta < -1e-9 : delta > 1e-9;
+    const same = Math.abs(delta) <= 1e-9;
+    const badge = activeView === 'baseline' ? 'XY reference' : same ? 'Same as XY' : better ? 'Better vs XY' : 'Worse vs XY';
+    const state = activeView === 'baseline' ? 'neutral' : same ? 'neutral' : better ? 'better' : 'worse';
+    return `<article class="metric-card"><div class="metric-top"><span>${label}</span><span class="delta ${state}">${badge}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${note}</div></article>`;
   }).join('');
+  $('metricKey').textContent = 'Green means lower cost vs XY · red means higher cost · gray means equal. Simulation comparison only.';
 }
 function updateFlowInspector() {
   if (selectedNode && lastData) {
@@ -793,6 +832,8 @@ function verifyRouteData(data) {
     const paths = data[mode].paths;
     const hops = paths.reduce((sum, path) => sum + path.length - 1, 0);
     if (hops !== data[mode].metrics.total_hops) throw new Error(`${mode} visualization and hop metric disagree`);
+    const maxFlowHops = Math.max(0, ...paths.map((path) => path.length - 1));
+    if (maxFlowHops !== data[mode].metrics.max_flow_hops) throw new Error(`${mode} longest-flow metric disagrees`);
     const nodeUsage = new Map(); const edgeUsage = new Map();
     for (const path of paths) path.forEach((node, i) => {
       const nodeKey = `${node[0]},${node[1]}`; nodeUsage.set(nodeKey, (nodeUsage.get(nodeKey) || 0) + 1);
@@ -803,6 +844,8 @@ function verifyRouteData(data) {
     if (shared.join(';') !== declared.join(';')) throw new Error(`${mode} crossing markers and route data disagree`);
     const edgeCrossings = [...edgeUsage.values()].reduce((sum, count) => sum + (count > 1 ? count - 1 : 0), 0);
     if (edgeCrossings !== data[mode].metrics.edge_crossings) throw new Error(`${mode} edge heat and metric disagree`);
+    const maxEdgeUses = Math.max(0, ...edgeUsage.values());
+    if (maxEdgeUses !== data[mode].metrics.max_edge_uses) throw new Error(`${mode} peak-edge metric disagrees`);
     for (const path of paths) for (let i = 1; i < path.length; i++) {
       const distance = Math.abs(path[i][0] - path[i - 1][0]) + Math.abs(path[i][1] - path[i - 1][1]);
       if (distance !== 1) throw new Error(`${mode} path has a non-grid step`);
@@ -891,14 +934,17 @@ function localRouteAll(flows, mode, penalty, grid) {
 }
 function localMetrics(result, lossPerHop, lossPerCrossing) {
   const totalHops = result.paths.reduce((sum, path) => sum + path.length - 1, 0);
+  const maxFlowHops = Math.max(0, ...result.paths.map((path) => path.length - 1));
   const sharedNodes = Object.entries(result.nodeUsage).filter(([, count]) => count > 1);
   const crossingEvents = sharedNodes.reduce((sum, [, count]) => sum + count - 1, 0);
   const edgeCrossings = Object.values(result.edgeUsage).reduce((sum, count) => sum + (count > 1 ? count - 1 : 0), 0);
   return {
     total_hops: totalHops,
+    max_flow_hops: maxFlowHops,
     unique_crossing_nodes: sharedNodes.length,
     crossing_events: crossingEvents,
     edge_crossings: edgeCrossings,
+    max_edge_uses: Math.max(0, ...Object.values(result.edgeUsage)),
     modeled_loss: totalHops * lossPerHop + crossingEvents * lossPerCrossing,
     loss_breakdown: { hop_loss: totalHops * lossPerHop, crossing_loss: crossingEvents * lossPerCrossing },
     crossing_nodes: sharedNodes.map(([key]) => key.split(',').map(Number)),
@@ -1023,6 +1069,34 @@ updateReadouts(); animate(); recompute();
     .side-card{padding:18px 18px 16px;display:flex;flex-direction:column;gap:15px}.side-head{display:flex;align-items:center;justify-content:space-between}.side-head h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin:0}.reset{border:0;background:transparent;color:#8b9ab3;cursor:pointer;font-size:11px}.control{display:grid;gap:8px}.control-head{display:flex;justify-content:space-between;align-items:center;color:#aab7cb;font-size:11px}.control-head output{color:#f2f7ff;font-variant-numeric:tabular-nums}.range{width:100%;accent-color:var(--cyan);height:4px}.select{width:100%;color:#e8f0fc;background:#101a2b;border:1px solid rgba(151,177,221,.19);border-radius:8px;padding:10px 11px;font:inherit;font-size:12px}.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#0b1220;border:1px solid var(--line);padding:4px;border-radius:10px}.segmented button{border:0;border-radius:7px;background:transparent;color:#8593aa;padding:8px 3px;font:inherit;font-size:10px;cursor:pointer}.segmented button.active{color:#eff9ff;background:linear-gradient(120deg,rgba(73,230,255,.22),rgba(173,124,255,.2));box-shadow:inset 0 0 0 1px rgba(141,199,255,.22)}.run{border:0;border-radius:10px;padding:11px 12px;color:#07121b;font:700 12px inherit;cursor:pointer;background:linear-gradient(100deg,#52e7fd,#9ab8ff 58%,#bd8aff);box-shadow:0 7px 22px rgba(73,230,255,.16);transition:transform .15s,filter .15s}.run:hover{transform:translateY(-1px);filter:brightness(1.08)}.run:disabled{opacity:.55;cursor:wait}.model-note{border-top:1px solid var(--line);padding-top:12px;color:#8391a8;font-size:10px;line-height:1.6}.model-note b{color:#b4c2da;font-weight:600}.status{min-height:14px;color:#92a3bd;font-size:10px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:15px}.metric-card{padding:15px 16px 13px}.metric-top{display:flex;justify-content:space-between;align-items:center;color:#91a0b8;font-size:10px;letter-spacing:.09em;text-transform:uppercase}.metric-value{font-size:25px;font-weight:650;letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}.metric-sub{font-size:10px;color:#7888a2;margin-top:2px}.delta{font-size:10px;padding:3px 7px;border-radius:20px;background:rgba(74,230,255,.1);color:#83edff}.bottomline{display:flex;justify-content:space-between;color:#64748b;font-size:10px;margin:12px 2px 0}.error{color:#ff8192!important}
     .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.presets button,.flow-clear{border:1px solid var(--line);background:#111b2d;color:#b7c7df;border-radius:7px;padding:8px 4px;font:inherit;font-size:10px;cursor:pointer}.presets button:hover,.flow-clear:hover{border-color:rgba(73,230,255,.5);color:#fff}.toggle{display:flex;gap:8px;align-items:center;color:#9eacc2;font-size:10px;cursor:pointer}.toggle input{accent-color:var(--red)}.flow-inspector{min-height:38px;padding:8px 10px;border-radius:8px;background:rgba(73,230,255,.06);color:#9dadc5;font-size:10px}.flow-inspector b{color:#ecf4ff}.analysis-card{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card{margin-top:14px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(18,27,47,.84),rgba(10,15,27,.88))}.legend-card h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.legend-card p{margin:5px 0 16px;color:#8594ac;font-size:11px}.legend-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.legend-item{display:flex;gap:11px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(8,14,25,.44);color:#dce7f8;font-size:11px}.legend-item small{display:block;margin-top:2px;color:#8493aa;font-size:10px}.legend-symbol{position:relative;flex:0 0 24px;height:18px;display:inline-flex;align-items:center;justify-content:center}.legend-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 12px currentColor}.legend-line{width:23px;height:4px;border-radius:3px;box-shadow:0 0 9px currentColor}.legend-x:before,.legend-x:after{content:"";position:absolute;width:18px;height:3px;border-radius:2px;background:#ff526e;box-shadow:0 0 8px #ff526e;transform:rotate(45deg)}.legend-x:after{transform:rotate(-45deg)}.legend-pulse{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#49e6ff,#9a7cff,#4ce1b6);box-shadow:0 0 0 4px rgba(154,124,255,.12),0 0 12px #9a7cff}.analysis-head{display:flex;justify-content:space-between;align-items:center}.analysis-head h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.analysis-head p{margin:4px 0 0;color:#8594ac;font-size:10px}.chart-legend{color:#9aabc3;font-size:10px}.chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px}.sweep-chart{height:145px;margin-top:8px;position:relative}.sweep-chart svg{width:100%;height:100%;overflow:visible}.sweep-point{cursor:pointer}.flow-tip{position:absolute;z-index:4;left:20px;bottom:55px;max-width:240px;padding:9px 11px;border:1px solid rgba(73,230,255,.28);border-radius:9px;background:rgba(5,10,18,.9);color:#dcecff;font-size:10px;pointer-events:none;display:none}
     @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 285px}.scene-card{min-height:510px}.metrics{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.shell{padding:18px 14px}.heading{display:block}.assumption{display:inline-block;margin-top:13px}.layout{grid-template-columns:1fr}.scene-card{min-height:440px;order:0}.side-card{order:1}.metrics{grid-template-columns:repeat(2,1fr)}.bottomline{display:block;line-height:1.7}.hint{display:none}}
+
+    /* Consistent type, spacing and aligned result grids. */
+    body{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.5}
+    button,input,select{font:inherit}
+    .heading h2{font-size:clamp(26px,2.8vw,38px);line-height:1.12}
+    .layout{gap:18px}
+    .scene-card,.side-card,.metric-card,.analysis-card,.legend-card{border-radius:14px}
+    .side-card{gap:13px}
+    .side-head h3,.analysis-head h3,.legend-card h3{letter-spacing:.09em}
+    .run{font-size:12px;font-weight:700}
+    .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .metric-card{min-height:108px;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+    .metric-top{gap:8px;align-items:center;font-size:9px;letter-spacing:.07em}
+    .metric-top>span:first-child{min-width:0}
+    .metric-value{font-size:26px;line-height:1.05;margin-top:9px}
+    .metric-sub{font-size:10px;line-height:1.4}
+    .delta{white-space:nowrap;font-size:8px;font-weight:700;letter-spacing:0;padding:4px 7px}
+    .delta.better{background:rgba(67,211,145,.13);color:#70e1ac}
+    .delta.worse{background:rgba(255,91,115,.14);color:#ff8797}
+    .delta.neutral{background:rgba(151,177,221,.12);color:#a8b7d0}
+    .metric-key{margin:8px 3px 0;color:#93a2ba;font-size:10px;line-height:1.5}
+    .legend-items{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .legend-item{min-height:68px;padding:12px 14px;font-size:11px}
+    .legend-item small{line-height:1.45}
+    .model-note{font-size:10px;line-height:1.7}
+    .bottomline{gap:12px;flex-wrap:wrap}
+    @media(max-width:1050px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.legend-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:760px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.legend-items{grid-template-columns:1fr}.metric-card{min-height:100px}}
   </style>
 </head>
 <body>
@@ -1041,10 +1115,10 @@ updateReadouts(); animate(); recompute();
         <div class="control"><span class="control-head"><span>Route layer</span></span><div class="segmented"><button data-view="aware" class="active">Aware</button><button data-view="baseline">XY baseline</button><button data-view="both">Compare</button></div></div>
         <div id="flowInspector" class="flow-inspector">Click a grid node or colored path to inspect it.</div><button type="button" id="clearFlow" class="flow-clear">Clear selection</button>
         <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready · Python simulation connected</div>
-        <div class="model-note"><b>Model: PRX-Grid v1.</b> Abstract 8×8 communication graph, 64 nodes and 112 undirected edges. No CPU/GPU core or foundry PDK is modeled.<br><b>Reference XY baseline:</b> 59 hops · 20 shared nodes · 28 events · 11 shared edges · 5.380 model units for 14 flows, seed 7.<br><b>Teaching formula:</b> <span id="lossNote">0.02</span> per hop + <span id="crossNote">0.15</span> per shared-node event. These are not physical optical loss values.</div>
+        <div class="model-note"><b>Model: PRX-Grid v1.</b> Abstract 8×8 communication graph, 64 nodes and 112 undirected edges. No CPU/GPU core or foundry PDK is modeled.<br><b>Reference XY baseline:</b> 59 hops · longest flow 13 hops · 20 shared nodes · 28 events · 11 shared edges · busiest link used 3 times · 5.380 model units (14 flows, seed 7).<br><b>Teaching formula:</b> <span id="lossNote">0.02</span> per hop + <span id="crossNote">0.15</span> per shared-node event. These are not physical optical loss values.</div>
       </aside>
     </section>
-    <section id="metrics" class="metrics"></section>
+    <section id="metrics" class="metrics" aria-label="Routing result metrics"></section><p id="metricKey" class="metric-key">Green means lower cost vs XY · red means higher cost · gray means equal. Simulation comparison only.</p>
     <section class="analysis-card"><div class="analysis-head"><div><h3>Penalty sweep</h3><p>Same traffic sample, rerouted at each penalty setting.</p></div><span class="chart-legend"><i></i> modeled loss</span></div><div id="sweepChart" class="sweep-chart" role="img" aria-label="Penalty sweep chart"></div></section>
     <section class="legend-card" aria-labelledby="legendTitle"><h3 id="legendTitle">Legend · reading the fabric</h3><p>Each swatch below uses the same color and shape as the marker or route in the 3D view.</p><div class="legend-items">
       <div class="legend-item"><i class="legend-symbol"><b class="legend-dot" style="color:#49e6ff;background:#49e6ff"></b></i><span>Source node<small>Cyan endpoint where a flow starts</small></span></div>
@@ -1129,7 +1203,8 @@ SEEDS = (7, 11, 23, 42, 101)
 FLOW_COUNTS = (14, 24)
 PENALTIES = (0.5, 2.0, 4.0, 10.0)
 FIELDS = ("pattern", "seed", "grid", "flows", "algorithm", "penalty", "order",
-          "hops", "shared_nodes", "crossing_events", "shared_edges", "modeled_loss")
+          "hops", "max_flow_hops", "shared_nodes", "crossing_events", "shared_edges",
+          "max_edge_uses", "detour_pct", "modeled_loss")
 
 
 def _measure(flows, mode, penalty, grid, order):
@@ -1142,9 +1217,11 @@ def _measure(flows, mode, penalty, grid, order):
     _verify_paths(paths, result, grid)
     return {
         "hops": result["total_hops"],
+        "max_flow_hops": result["max_flow_hops"],
         "shared_nodes": result["unique_crossing_nodes"],
         "crossing_events": result["crossing_events"],
         "shared_edges": result["edge_crossings"],
+        "max_edge_uses": result["max_edge_uses"],
         "modeled_loss": result["modeled_loss"],
     }
 
@@ -1165,11 +1242,15 @@ def _verify_paths(paths, reported, grid):
     shared = {node: count for node, count in node_use.items() if count > 1}
     events = sum(count - 1 for count in shared.values())
     edge_events = sum(count - 1 for count in edge_use.values() if count > 1)
+    max_flow_hops = max((len(path) - 1 for path in paths), default=0)
+    max_edge_uses = max(edge_use.values(), default=0)
     expected_loss = hops * LOSS_PER_HOP + events * LOSS_PER_CROSSING
     checks = (("hops", reported["total_hops"], hops),
+              ("longest flow", reported["max_flow_hops"], max_flow_hops),
               ("shared nodes", reported["unique_crossing_nodes"], len(shared)),
               ("crossing events", reported["crossing_events"], events),
               ("shared edges", reported["edge_crossings"], edge_events),
+              ("peak edge use", reported["max_edge_uses"], max_edge_uses),
               ("modeled loss", reported["modeled_loss"], expected_loss))
     for label, actual, expected in checks:
         if actual != expected:
@@ -1184,14 +1265,17 @@ def collect_results(grid=GRID_SIZE):
     for pattern, seed, count in workloads:
         flows = make_flows(grid, count, seed, "ring" if pattern == "ring" else "random")
         baseline = _measure(flows, "xy", 0.0, grid, "forward")
+        baseline["detour_pct"] = 0.0
         rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
                          algorithm="XY baseline", penalty=0.0, order="forward", **baseline))
         for penalty in PENALTIES:
             aware = _measure(flows, "aware", penalty, grid, "forward")
+            aware["detour_pct"] = ((aware["hops"] / baseline["hops"]) - 1) * 100 if baseline["hops"] else 0.0
             rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
                              algorithm="Crossing-aware", penalty=penalty,
                              order="forward", **aware))
         order_check = _measure(flows, "aware", 2.0, grid, "reverse")
+        order_check["detour_pct"] = ((order_check["hops"] / baseline["hops"]) - 1) * 100 if baseline["hops"] else 0.0
         rows.append(dict(pattern=pattern, seed=seed, grid=grid, flows=count,
                          algorithm="Crossing-aware", penalty=2.0,
                          order="reverse", **order_check))
@@ -1235,14 +1319,15 @@ def save_pdf(rows, path, grid=GRID_SIZE):
         fig.text(0.08, 0.67, "Exact default reference | grid 8x8, 14 flows, seed 7", fontsize=14, weight="bold")
         reference = [r for r in rows if r["pattern"] == "shuffle" and r["seed"] == SEED and r["flows"] == 14
                      and r["order"] == "forward" and (r["algorithm"] == "XY baseline" or r["penalty"] in (0.5, 10.0))]
-        table_rows = [[r["algorithm"], f'{r["penalty"]:g}', str(r["hops"]), str(r["shared_nodes"]),
-                       str(r["crossing_events"]), str(r["shared_edges"]), f'{r["modeled_loss"]:.3f}']
+        table_rows = [[r["algorithm"], f'{r["penalty"]:g}', str(r["hops"]), str(r["max_flow_hops"]),
+                       str(r["shared_nodes"]), str(r["crossing_events"]), str(r["shared_edges"]),
+                       str(r["max_edge_uses"]), f'{r["modeled_loss"]:.3f}']
                       for r in reference]
         ax = fig.add_axes([0.06, 0.46, 0.88, 0.17]); ax.axis("off")
         table = ax.table(cellText=table_rows,
-                         colLabels=["Router", "Penalty", "Hops", "Shared nodes", "Events", "Shared edges", "Loss units"],
+                         colLabels=["Router", "P", "Hops", "Max flow", "Shared nodes", "Events", "Shared edges", "Peak edge", "Loss"],
                          loc="center", cellLoc="center")
-        table.auto_set_font_size(False); table.set_fontsize(8); table.scale(1, 1.5)
+        table.auto_set_font_size(False); table.set_fontsize(7); table.scale(1, 1.5)
         formula = (f"Loss formula: hops x {LOSS_PER_HOP:g} + crossing events x {LOSS_PER_CROSSING:g}. "
                    "These are stated teaching assumptions. Shared edge count is reported separately and is not added to this loss formula.")
         fig.text(0.08, 0.40, formula, fontsize=9, wrap=True)

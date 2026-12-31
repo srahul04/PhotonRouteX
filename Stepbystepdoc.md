@@ -119,6 +119,7 @@ The route tubes are drawn as straight segments between each adjacent pair of gri
 1. Start on the 3D page. Say: “Each colored path is one communication flow. The grid is an abstract interconnect. Cyan marks the source and orange marks the destination.”
 2. Click **XY baseline**. Say: “This is the shortest Manhattan route. Each route takes X steps, then Y steps.”
 3. Click **Aware** and leave the overlay checkbox selected. Say: “Red X markers show shared nodes. Amber glowing segments show shared edges. The cards below count the same resource reuse visible here.”
+   Read the result badges as routing comparisons: green means lower cost than XY, red means higher, and gray means equal. The longest-flow card is the largest individual route, and peak edge use identifies the busiest link.
 4. Click one colored path. Read the flow number, endpoints, and hops in the inspector. Say: “I can inspect an individual flow and trace its exact grid path.” Click **Clear selected flow**.
 5. Click **Ring**. Say: “This preset changes the workload to neighbor communication around the perimeter.” Then click **Busy shuffle** and point out the higher flow count and denser traffic.
 6. Click a point on the **Penalty sweep** chart. Say: “Each point reroutes this same traffic sample with a different penalty. The score can rise or fall because detours trade hops against shared resources.”
