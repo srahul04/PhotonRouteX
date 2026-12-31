@@ -97,9 +97,11 @@ In the result cards, green means the value is lower than XY, red means higher, a
 | `demo.py` | Runs the command-line Python experiment and prints its summary table. |
 | `benchmark.py` | Repeats the routing comparison across seeded workloads, penalty weights, and reversed flow order, then writes CSV and PDF results. |
 | `web_demo.py` | Serves the local browser demo and connects its controls to the Python router through a small JSON API. |
+| `Python_API_guide.md` | Explains how to install, start, and inspect the Python API locally or in Docker. |
 | `index.html` | Defines the browser page, labels, controls, and layout. |
 | `app.js` | Draws and animates the 3D grid, handles browser interactions, and displays returned paths and metrics. |
 | `docs/` | Contains the GitHub Pages site and screenshots used in the repository README. |
+| `Python_API_guide.md` | Lists API setup, query fields, Docker usage, and the static hosting boundary. |
 | `outputs/` | Receives charts created by `demo.py`. |
 | `requirements.txt` | Lists the Python dependency, matplotlib. |
 | `Dockerfile` | Packages the local Python web demo so it can run in Docker. |
@@ -110,7 +112,7 @@ In the result cards, green means the value is lower than XY, red means higher, a
 1. `traffic.py` makes a deterministic list of flows.
 2. `routers.py` routes those flows with XY and crossing-aware strategies.
 3. `metrics.py` measures both route sets.
-4. For the browser version, `web_demo.py` returns paths and metrics to `app.js` as JSON.
+4. The local page and Docker container call `/api/simulate`. `web_demo.py` runs the Python router and returns paths and metrics as JSON. GitHub Pages is static and selects the same routing logic in the browser directly.
 5. `app.js` draws the returned paths in Three.js. The displayed route geometry follows the grid path, and the counters come from the same simulation response.
 6. For the command-line version, `demo.py` prints the comparison and `charts.py` saves PNG charts.
 

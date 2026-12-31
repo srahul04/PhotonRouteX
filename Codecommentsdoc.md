@@ -109,9 +109,9 @@ The script creates a Three.js `Scene`, `PerspectiveCamera`, `WebGLRenderer`, orb
 
 ### Refreshing a simulation
 
-`renderFabric(data)` clears old geometry, picks the selected route data, draws the grid and paths, adjusts the camera, then updates the metric cards. `renderMetrics` shows five measures. Its delta badges compare the selected result with the XY baseline.
+`renderFabric(data)` clears old geometry, picks the selected route data, draws the grid and paths, adjusts the camera, then updates the metric cards. `renderMetrics` shows eight measures: total hops, longest flow, shared nodes, crossing events, shared edges, peak edge use, detour, and modeled loss. Its delta badges compare each value with the XY baseline.
 
-`updateReadouts` copies slider values into the visible labels. `recompute` builds a URL query, asks `/api/simulate` for Python results, handles errors, then redraws the scene. If Python is not available, `localSimulation` uses the same routing cost and metric formulas inside the browser. The hosted page uses that fallback. Its seeded flow generator matches Python, so the same settings create the same exact flow pairs. The **Recompute routing** button calls this function. The route layer buttons redraw from the latest result without asking Python again.
+`updateReadouts` copies slider values into the visible labels. `recompute` reads the page's `data-backend` setting. The local page calls `/api/simulate` and uses the Python router. GitHub Pages is static, so its page selects `localSimulation` directly in the browser. Both use the same seeded traffic generator. The **Recompute routing** button calls this function. Route layer buttons redraw the latest results without rerouting.
 
 ### Animation and resize
 
@@ -127,7 +127,7 @@ The Dockerfile starts with a small Python image, installs `matplotlib`, copies t
 
 ## `docs/` and `.github/workflows/pages.yml`
 
-The `docs` folder holds the static copies used by GitHub Pages. It includes the HTML and JavaScript page. If the Python API is unavailable, the JavaScript fallback performs the same routing cost and metric calculations in the browser. The GitHub Actions workflow uploads `docs` as the Pages site whenever `main` changes, then deploys it to the project Pages URL.
+The `docs` folder holds the static copies used by GitHub Pages. Its HTML selects the browser backend directly, so the page does not make a failing API request or display an API warning. The Python API runs with `web_demo.py` locally or inside Docker. The GitHub Actions workflow uploads `docs` as the Pages site whenever `main` changes, then deploys it to the project Pages URL.
 
 ## New interactive demo details
 
@@ -137,11 +137,11 @@ The `docs` folder holds the static copies used by GitHub Pages. It includes the 
 
 `addSharedEdgeHeat` counts undirected grid edges from the same path arrays. Edges used more than once get an amber overlay. `addGrid` gets shared-node coordinates from metrics and puts the red X marker on those exact coordinates when the overlay checkbox is on.
 
-`verifyRouteData` checks the input to the rendering code before it draws. It checks that route steps are neighboring cells, sums the route steps and checks the hop metric, recounts shared-node coordinates, and recounts shared edges. If any check disagrees, the simulation reports a visible error and uses its browser fallback. These checks verify that the scene uses consistent route data. They do not validate physical silicon geometry.
+`verifyRouteData` checks the input to the rendering code before it draws. It checks that route steps are neighboring cells, sums the route steps and checks the hop metric, recounts shared-node coordinates, and recounts shared edges. If any check disagrees, the page reports a visible route error and does not draw replacement data. These checks verify that the scene uses consistent route data. They do not validate physical silicon geometry.
 
 `selectRouteAt` uses a Three.js raycaster to see which route segment was clicked. It saves that route's mode and index and redraws it brighter. `updateFlowInspector` reads source, destination, and hop count from the saved route. The pointer hover handler shows the same essentials in a small scene tooltip. The clear button removes the selection.
 
-`renderPenaltySweep` routes the current traffic at penalty values 0, 2, 4, 6, 8, and 10. Local Python API replies include `flow_pairs`, so the chart reroutes exactly the same pairs as the scene. The static browser page and Python server use the same Mulberry32 seeded flow generator, so matching settings produce matching flow pairs. Clicking an SVG chart point copies its penalty into the slider and recomputes.
+`renderPenaltySweep` routes the current traffic at penalty values 0, 2, 4, 6, 8, and 10. The browser and Python server use the same Mulberry32 seeded flow generator, so matching settings produce matching flow pairs. Clicking an SVG chart point copies its penalty into the slider and recomputes.
 
 The three preset buttons update the existing pattern, flow count, and penalty controls before recomputing. Shuffle restores the everyday default. Ring selects perimeter neighbor pairs. Busy shuffle increases the number of collective shuffle flows and sets a stronger congestion penalty.
 

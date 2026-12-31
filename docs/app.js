@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const $ = (id) => document.getElementById(id);
+const backend = document.documentElement.dataset.backend || 'browser';
 const sceneHost = $('scene');
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x0a1020, 0.018);
@@ -367,13 +368,18 @@ function localSimulation(grid, count, penalty, pattern, flowsOverride = null) {
 }
 async function recompute() {
   if (loading) return;
-  loading = true; $('run').disabled = true; $('status').textContent = 'Routing flows through the Python model…'; $('status').classList.remove('error');
+  loading = true; $('run').disabled = true; $('status').textContent = 'Updating routes…'; $('status').classList.remove('error');
   updateReadouts();
   const query = new URLSearchParams({ grid: $('grid').value, flows: $('flows').value, penalty: $('penalty').value, pattern: $('pattern').value });
   try {
-    const response = await fetch(`/api/simulate?${query}`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Simulation request failed');
+    let data;
+    if (backend === 'python') {
+      const response = await fetch(`/api/simulate?${query}`);
+      data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Simulation request failed');
+    } else {
+      data = localSimulation(Number($('grid').value), Number($('flows').value), Number($('penalty').value), $('pattern').value);
+    }
     verifyRouteData(data);
     $('lossNote').textContent = data.loss_assumptions.per_hop;
     $('crossNote').textContent = data.loss_assumptions.per_crossing;
@@ -381,15 +387,8 @@ async function recompute() {
     renderPenaltySweep(data);
     $('status').textContent = `Updated · ${data.flows} flows · penalty ${Number(data.penalty).toFixed(1)}×`;
   } catch (error) {
-    const data = localSimulation(Number($('grid').value), Number($('flows').value), Number($('penalty').value), $('pattern').value);
-    verifyRouteData(data);
-    $('lossNote').textContent = data.loss_assumptions.per_hop;
-    $('crossNote').textContent = data.loss_assumptions.per_crossing;
-    renderFabric(data);
-    renderPenaltySweep(data);
-    const verificationFailed = error.message.includes('disagree') || error.message.includes('non-grid step');
-    $('status').textContent = verificationFailed ? `Route verification failed · ${error.message}` : 'Updated in browser mode · Python API unavailable';
-    if (verificationFailed) $('status').classList.add('error');
+    $('status').textContent = `Could not update routes: ${error.message}`;
+    $('status').classList.add('error');
   } finally { loading = false; $('run').disabled = false; }
 }
 document.querySelectorAll('.segmented button').forEach((button) => button.addEventListener('click', () => {

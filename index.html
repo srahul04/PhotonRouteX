@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-backend="python">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -59,7 +59,7 @@
         <div class="control"><span class="control-head"><span>Visual overlays</span></span><label class="toggle"><input id="crossingToggle" type="checkbox" checked><span>Show shared-node X markers and edge heat</span></label></div>
         <div class="control"><span class="control-head"><span>Route layer</span></span><div class="segmented"><button data-view="aware" class="active">Aware</button><button data-view="baseline">XY baseline</button><button data-view="both">Compare</button></div></div>
         <div id="flowInspector" class="flow-inspector">Click a grid node or colored path to inspect it.</div><button type="button" id="clearFlow" class="flow-clear">Clear selection</button>
-        <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready · Python simulation connected</div>
+        <button class="run" id="run">Recompute routing ↗</button><div id="status" class="status">Ready</div>
         <div class="model-note"><b>Model: PRX-Grid v1.</b> Abstract 8×8 communication graph, 64 nodes and 112 undirected edges. No CPU/GPU core or foundry PDK is modeled.<br><b>Reference XY baseline:</b> 59 hops · longest flow 13 hops · 20 shared nodes · 28 events · 11 shared edges · busiest link used 3 times · 5.380 model units (14 flows, seed 7).<br><b>Teaching formula:</b> <span id="lossNote">0.02</span> per hop + <span id="crossNote">0.15</span> per shared-node event. These are not physical optical loss values.</div>
       </aside>
     </section>

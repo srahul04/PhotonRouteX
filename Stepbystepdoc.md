@@ -95,6 +95,20 @@ The server prints its URL. The default is `http://127.0.0.1:8001`. Open that add
 
 The page has a 3D grid, source and destination markers, animated route pulses, live metrics, route inspection, crossing overlays, and a penalty sweep chart. Drag to orbit and scroll to zoom. The **Aware**, **XY baseline**, and **Compare** buttons change which paths are drawn.
 
+### Python API check
+
+The local page uses the Python API. With `python web_demo.py` still running, open this address in another browser tab:
+
+```text
+http://127.0.0.1:8001/api/simulate?grid=8&flows=14&penalty=2
+```
+
+The browser should show JSON containing the model settings, flow pairs, XY routes, crossing-aware routes, and metrics. Return to `http://127.0.0.1:8001/` for the visual demo. Docker serves the same Python API on port `8001`.
+
+GitHub Pages is a static host, so it runs the same deterministic routing logic in the browser. It does not call a missing Python endpoint. The API-backed local and Docker demos use `web_demo.py`.
+
+For the complete endpoint field list and query limits, see [Python API Guide](Python_API_guide.md).
+
 If the default port is occupied, use another one:
 
 ```powershell
@@ -127,7 +141,7 @@ The route tubes are drawn as straight segments between each adjacent pair of gri
 8. Set the penalty to `4.0`, then recompute. Compare the longer detours and shared edges. For the default Python sample, penalties `4.0` and `10.0` produce the same routes, so use `0.5` versus `4.0` for the clearest change.
 9. Click **Compare** to see both route sets. Toggle the crossing overlay off and on to show how the red and amber marks map to the counts. Finish by reading the model assumptions note aloud.
 
-The hosted GitHub Pages site runs the same visual and local browser routing implementation. Its deterministic browser traffic generator can produce different exact pairs from Python. For reproducible Python numbers and a live Python API, use `python web_demo.py` locally.
+GitHub Pages and the Python API use the same Mulberry32 seeded flow generator. With matching settings, they create matching flow pairs. GitHub Pages runs routing in the browser because it only serves static files. The local page and Docker container send routing requests to Python at `/api/simulate`.
 
 ## 7. Verified sample results
 
@@ -151,7 +165,7 @@ The XY baseline at all three settings is 59 hops, 20 shared nodes, 28 crossing e
 
 **Why are some path lines elevated?** Small height offsets keep routes visible when they share a grid connection. These offsets are for screen readability only and are not physical chip layers.
 
-**Does the chart use the same flows as the 3D view?** Yes. The local Python server response includes the exact flow pairs used for visible routes. In browser mode, both use the same deterministic browser-generated flow pairs.
+**Does the chart use the same flows as the 3D view?** Yes. It reuses the current deterministic flow list. Python and browser modes use the same generator for matching settings.
 
 **Is the loss number from silicon photonics data?** No. It uses explicitly labeled simplified simulation model assumptions.
 

@@ -22,7 +22,27 @@ docker run --rm -p 8001:8001 photon-route-x
 
 Open <http://127.0.0.1:8001>. Leave the terminal running during the demo. Press `Ctrl+C` to stop it.
 
-To download the project, use GitHub's **Code** button and choose **Download ZIP**, then extract the ZIP and open the extracted `PhotonRouteX` folder in VS Code. Docker runs the interactive web demo without a separate Python setup.
+To download the project, use GitHub's **Code** button and choose **Download ZIP**, then extract the ZIP and open the extracted `PhotonRouteX` folder in VS Code. Docker runs the interactive web demo and Python simulation API together without a separate host Python setup.
+
+## Python API
+
+To start the Python API locally in VS Code, run these commands from the project folder:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe web_demo.py
+```
+
+If `.venv` already exists, skip the first command. The local page and Docker container use the Python router at `/api/simulate`. With the server running, open this sample request to inspect the returned JSON:
+
+```text
+http://127.0.0.1:8001/api/simulate?grid=8&flows=14&penalty=2
+```
+
+GitHub Pages is a static host. Its page runs the same deterministic routing logic in the browser and does not request a Python service. The UI stays interactive in both places. Use the local page or Docker when you want the Python API itself to run.
+
+For the request parameters, response fields, setup, and Docker steps, see the [Python API guide](Python_API_guide.md).
 
 ## What problem does it show?
 
