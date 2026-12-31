@@ -162,18 +162,26 @@ function renderFabric(data) {
 function renderMetrics(data) {
   const base = data.baseline.metrics; const aware = data.aware.metrics;
   const shown = activeView === 'baseline' ? base : aware;
+  const detour = base.total_hops ? ((aware.total_hops / base.total_hops) - 1) * 100 : 0;
   const items = [
-    ['Total hops', shown.total_hops, 'Manhattan + detour steps', 'total_hops'],
-    ['Shared nodes', shown.unique_crossing_nodes, 'Nodes used by multiple flows', 'unique_crossing_nodes'],
-    ['Crossing events', shown.crossing_events, 'Additional node traversals', 'crossing_events'],
-    ['Shared edges', shown.edge_crossings, 'Additional edge traversals', 'edge_crossings'],
-    ['Modeled loss', shown.modeled_loss.toFixed(2), 'Simplified model units', 'modeled_loss'],
+    ['Total hops', shown.total_hops, 'All route steps', 'total_hops', 'lower'],
+    ['Longest flow', shown.max_flow_hops, 'Hops on the longest route', 'max_flow_hops', 'lower'],
+    ['Shared nodes', shown.unique_crossing_nodes, 'Nodes used by multiple flows', 'unique_crossing_nodes', 'lower'],
+    ['Crossing events', shown.crossing_events, 'Extra visits to shared nodes', 'crossing_events', 'lower'],
+    ['Shared edges', shown.edge_crossings, 'Extra uses of shared links', 'edge_crossings', 'lower'],
+    ['Peak edge use', shown.max_edge_uses, 'Flows using the busiest link', 'max_edge_uses', 'lower'],
+    ['Detour vs XY', activeView === 'baseline' ? '0.0%' : `${detour.toFixed(1)}%`, 'Change in total hops from XY', 'detour', 'lower'],
+    ['Modeled loss', shown.modeled_loss.toFixed(2), 'Simplified model units', 'modeled_loss', 'lower'],
   ];
-  $('metrics').innerHTML = items.map(([label, value, note, key]) => {
-    const delta = Number(aware[key]) - Number(base[key]);
-    const sign = delta > 0 ? '+' : '';
-    return `<article class="metric-card"><div class="metric-top">${label}<span class="delta">${activeView === 'baseline' ? 'XY baseline' : `${sign}${key === 'modeled_loss' ? delta.toFixed(2) : delta} vs XY`}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${note}</div></article>`;
+  $('metrics').innerHTML = items.map(([label, value, note, key, direction]) => {
+    const delta = key === 'detour' ? detour : Number(aware[key]) - Number(base[key]);
+    const better = direction === 'lower' ? delta < -1e-9 : delta > 1e-9;
+    const same = Math.abs(delta) <= 1e-9;
+    const badge = activeView === 'baseline' ? 'XY reference' : same ? 'Same as XY' : better ? 'Better vs XY' : 'Worse vs XY';
+    const state = activeView === 'baseline' ? 'neutral' : same ? 'neutral' : better ? 'better' : 'worse';
+    return `<article class="metric-card"><div class="metric-top"><span>${label}</span><span class="delta ${state}">${badge}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${note}</div></article>`;
   }).join('');
+  $('metricKey').textContent = 'Green means lower cost vs XY · red means higher cost · gray means equal. Simulation comparison only.';
 }
 function updateFlowInspector() {
   if (selectedNode && lastData) {
@@ -227,6 +235,8 @@ function verifyRouteData(data) {
     const paths = data[mode].paths;
     const hops = paths.reduce((sum, path) => sum + path.length - 1, 0);
     if (hops !== data[mode].metrics.total_hops) throw new Error(`${mode} visualization and hop metric disagree`);
+    const maxFlowHops = Math.max(0, ...paths.map((path) => path.length - 1));
+    if (maxFlowHops !== data[mode].metrics.max_flow_hops) throw new Error(`${mode} longest-flow metric disagrees`);
     const nodeUsage = new Map(); const edgeUsage = new Map();
     for (const path of paths) path.forEach((node, i) => {
       const nodeKey = `${node[0]},${node[1]}`; nodeUsage.set(nodeKey, (nodeUsage.get(nodeKey) || 0) + 1);
@@ -237,6 +247,8 @@ function verifyRouteData(data) {
     if (shared.join(';') !== declared.join(';')) throw new Error(`${mode} crossing markers and route data disagree`);
     const edgeCrossings = [...edgeUsage.values()].reduce((sum, count) => sum + (count > 1 ? count - 1 : 0), 0);
     if (edgeCrossings !== data[mode].metrics.edge_crossings) throw new Error(`${mode} edge heat and metric disagree`);
+    const maxEdgeUses = Math.max(0, ...edgeUsage.values());
+    if (maxEdgeUses !== data[mode].metrics.max_edge_uses) throw new Error(`${mode} peak-edge metric disagrees`);
     for (const path of paths) for (let i = 1; i < path.length; i++) {
       const distance = Math.abs(path[i][0] - path[i - 1][0]) + Math.abs(path[i][1] - path[i - 1][1]);
       if (distance !== 1) throw new Error(`${mode} path has a non-grid step`);
@@ -325,14 +337,17 @@ function localRouteAll(flows, mode, penalty, grid) {
 }
 function localMetrics(result, lossPerHop, lossPerCrossing) {
   const totalHops = result.paths.reduce((sum, path) => sum + path.length - 1, 0);
+  const maxFlowHops = Math.max(0, ...result.paths.map((path) => path.length - 1));
   const sharedNodes = Object.entries(result.nodeUsage).filter(([, count]) => count > 1);
   const crossingEvents = sharedNodes.reduce((sum, [, count]) => sum + count - 1, 0);
   const edgeCrossings = Object.values(result.edgeUsage).reduce((sum, count) => sum + (count > 1 ? count - 1 : 0), 0);
   return {
     total_hops: totalHops,
+    max_flow_hops: maxFlowHops,
     unique_crossing_nodes: sharedNodes.length,
     crossing_events: crossingEvents,
     edge_crossings: edgeCrossings,
+    max_edge_uses: Math.max(0, ...Object.values(result.edgeUsage)),
     modeled_loss: totalHops * lossPerHop + crossingEvents * lossPerCrossing,
     loss_breakdown: { hop_loss: totalHops * lossPerHop, crossing_loss: crossingEvents * lossPerCrossing },
     crossing_nodes: sharedNodes.map(([key]) => key.split(',').map(Number)),
